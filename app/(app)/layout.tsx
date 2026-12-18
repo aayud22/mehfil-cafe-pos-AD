@@ -12,6 +12,7 @@ import { SidebarNav } from '@/components/navigation/SidebarNav';
 import { MobileBottomNav } from '@/components/navigation/MobileBottomNav';
 import { LanguageToggle } from '@/components/navigation/LanguageToggle';
 import { WaiterNotificationListener } from '@/components/notifications/WaiterNotificationListener';
+import { LowStockProvider } from '@/components/providers/LowStockProvider';
 import {
   Coffee,
   LogOut,
@@ -58,6 +59,7 @@ export default async function AppLayout({
   const isSingleItemRole = roleNavItems.length <= 1;
 
   return (
+    <LowStockProvider enabled={role === 'owner' || role === 'manager'}>
     <div className="flex min-h-dvh flex-col bg-background text-foreground md:flex-row">
       {/* Mobile Top Header */}
       {isSingleItemRole ? (
@@ -222,5 +224,6 @@ export default async function AppLayout({
       {/* Realtime Order-Ready Chime & Toast Notification for Waiters */}
       <WaiterNotificationListener role={role} />
     </div>
+    </LowStockProvider>
   );
 }
