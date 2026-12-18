@@ -483,3 +483,16 @@ export interface Coupon {
   is_active: boolean;
   created_at: string;
 }
+
+export interface ExpiringBatch {
+  batch_id: string;
+  item_id: string;
+  item_name: string;
+  unit: string;
+  expiry_date: string;
+  received_at: string;
+  received_qty: number;
+  remaining: number;
+  days_left: number;
+  value: number;
+}
