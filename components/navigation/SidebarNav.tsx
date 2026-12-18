@@ -26,6 +26,7 @@ import {
   Clock3,
   TicketPercent,
   Award,
+  Snail,
 } from 'lucide-react';
 
 interface SidebarNavProps {
@@ -186,6 +187,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <TicketPercent
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-lime-400 scale-105' : 'text-lime-400/70'
+            }`}
+          />
+        );
+      case 'slowmoving':
+        return (
+          <Snail
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-sky-400 scale-105' : 'text-sky-400/70'
             }`}
           />
         );

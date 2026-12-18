@@ -5,7 +5,7 @@ export type UserRole = Role; // Alias for backward compatibility
 export interface NavItem {
   href: string;
   label: string;
-  iconName: 'dashboard' | 'reports' | 'settings' | 'menu' | 'modifiers' | 'tables' | 'expenses' | 'stock' | 'vendors' | 'staff' | 'waiter' | 'kitchen' | 'cashier' | 'history' | 'reservations' | 'customers' | 'bestsellers' | 'timemenu' | 'coupons';
+  iconName: 'dashboard' | 'reports' | 'settings' | 'menu' | 'modifiers' | 'tables' | 'expenses' | 'stock' | 'vendors' | 'staff' | 'waiter' | 'kitchen' | 'cashier' | 'history' | 'reservations' | 'customers' | 'bestsellers' | 'timemenu' | 'coupons' | 'slowmoving';
   roles: Role[];
 }
 
@@ -44,6 +44,12 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/owner/best-sellers',
     label: 'Best Sellers',
     iconName: 'bestsellers',
+    roles: ['owner', 'manager'],
+  },
+  {
+    href: '/owner/slow-moving',
+    label: 'Slow-moving Items',
+    iconName: 'slowmoving',
     roles: ['owner', 'manager'],
   },
   {
