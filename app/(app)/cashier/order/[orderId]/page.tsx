@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/select';
 import { UpiQrCard } from '@/components/cashier/UpiQrCard';
 import { CouponInput, AppliedCoupon } from '@/components/cashier/CouponInput';
+import { CustomerRewardsPanel, RewardSelection, EMPTY_REWARD } from '@/components/cashier/CustomerRewardsPanel';
 import {
   CustomerLoyaltyPanel,
   EMPTY_LOYALTY,
@@ -76,6 +77,7 @@ export default function CashierOrderBillPage({
 
   const [discountType, setDiscountType] = useState<'none' | 'percent' | 'flat'>('none');
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [reward, setReward] = useState<RewardSelection>(EMPTY_REWARD);
   const [discountValue, setDiscountValue] = useState<string>('');
   const [discountReasonSelect, setDiscountReasonSelect] = useState<string>('');
   const [discountCustomReason, setDiscountCustomReason] = useState<string>('');
@@ -159,10 +161,12 @@ export default function CashierOrderBillPage({
       setPreviewLoading(true);
       setPreviewError(null);
       const redeemValue = loyalty.redeemPoints > 0 ? pointsValue(loyalty.redeemPoints, settings) : 0;
-      const effectiveType = coupon || redeemValue > 0 ? 'flat' : discountType;
+      const effectiveType = coupon || reward.discount > 0 || redeemValue > 0 ? 'flat' : discountType;
       const numVal =
         coupon
           ? coupon.discount
+          : reward.discount > 0
+          ? reward.discount
           : redeemValue > 0
           ? redeemValue
           : discountType === 'none'
@@ -200,7 +204,7 @@ export default function CashierOrderBillPage({
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [loading, order, discountType, discountValue, loyalty.redeemPoints, coupon, settings, supabase, userEditedPayments]);
+  }, [loading, order, discountType, discountValue, loyalty.redeemPoints, coupon, reward, settings, supabase, userEditedPayments]);
 
   const maxDiscountPercent = useMemo(() => {
     if (userRole === 'owner') return 100;
@@ -245,6 +249,8 @@ export default function CashierOrderBillPage({
         customer_id: loyalty.customer?.id ?? null,
         redeem_points: loyalty.redeemPoints,
         coupon_code: coupon?.code ?? null,
+        use_cashback: reward.useCashback,
+        stamp_card_id: reward.stampCardId,
       });
 
       if (!res.ok) {
@@ -411,10 +417,25 @@ export default function CashierOrderBillPage({
         settings={settings}
         subtotal={preview?.subtotal ?? 0}
         netAmount={(preview?.subtotal ?? 0) - (preview?.discount_amount ?? 0)}
-        manualDiscountActive={discountType !== 'none' || Boolean(coupon)}
+        manualDiscountActive={discountType !== 'none' || Boolean(coupon) || reward.discount > 0}
         value={loyalty}
         onChange={(next) => {
           setLoyalty(next);
+          setUserEditedPayments(false);
+        }}
+        disabled={isProcessing}
+      />
+
+      <CustomerRewardsPanel
+        customer={loyalty.customer}
+        subtotal={preview?.subtotal ?? 0}
+        tableId={null}
+        orderId={resolvedParams.orderId}
+        itemIds={null}
+        otherDiscountActive={discountType !== 'none' || Boolean(coupon) || loyalty.redeemPoints > 0}
+        value={reward}
+        onChange={(next) => {
+          setReward(next);
           setUserEditedPayments(false);
         }}
         disabled={isProcessing}
@@ -436,7 +457,7 @@ export default function CashierOrderBillPage({
                 setCoupon(next);
                 setUserEditedPayments(false);
               }}
-              disabled={isProcessing || discountType !== 'none' || loyalty.redeemPoints > 0}
+              disabled={isProcessing || discountType !== 'none' || loyalty.redeemPoints > 0 || reward.discount > 0}
               disabledReason="Remove other discount to use a coupon"
             />
 
@@ -447,7 +468,7 @@ export default function CashierOrderBillPage({
                   type="button"
                   size="sm"
                   variant={discountType === type ? 'default' : 'outline'}
-                  disabled={loyalty.redeemPoints > 0 || Boolean(coupon)}
+                  disabled={loyalty.redeemPoints > 0 || Boolean(coupon) || reward.discount > 0}
                   onClick={() => {
                     setDiscountType(type);
                     if (type === 'none') {
