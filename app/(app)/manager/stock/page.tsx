@@ -20,6 +20,7 @@ import {
   restockInventoryAction,
 } from '@/app/actions/inventory';
 import { formatMoney } from '@/lib/format';
+import { StockMovementsCard } from '@/components/inventory/StockMovementsCard';
 import { toast } from 'sonner';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -114,6 +115,13 @@ export default function StockInventoryPage() {
     if (vendorsRes.data) setVendors(vendorsRes.data as Vendor[]);
     setLoading(false);
   };
+
+  // Deep link from low-stock alerts: /manager/stock?low=1
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('low') === '1') {
+      setShowLowStockOnly(true);
+    }
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -567,6 +575,9 @@ export default function StockInventoryPage() {
         </div>
       )}
 
+      {/* Restocks + automatic recipe usage */}
+      <StockMovementsCard refreshKey={items} />
+
       {/* Item Create / Edit Dialog */}
       <Dialog open={itemDialogOpen} onOpenChange={setItemDialogOpen}>
         <DialogContent className="sm:max-w-md">
@@ -653,7 +664,7 @@ export default function StockInventoryPage() {
                     <FormItem>
                       <FormLabel className="text-xs">Initial Stock</FormLabel>
                       <FormControl>
-                        <Input type="number" step="0.5" className="h-10 text-xs" {...field} />
+                        <Input type="number" step="any" className="h-10 text-xs" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -667,7 +678,7 @@ export default function StockInventoryPage() {
                     <FormItem>
                       <FormLabel className="text-xs">Min Threshold</FormLabel>
                       <FormControl>
-                        <Input type="number" step="0.5" className="h-10 text-xs" {...field} />
+                        <Input type="number" step="any" className="h-10 text-xs" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -747,7 +758,7 @@ export default function StockInventoryPage() {
                       Quantity to Add ({selectedRestockItem?.unit})
                     </FormLabel>
                     <FormControl>
-                      <Input type="number" step="0.5" className="h-11 text-base font-bold" {...field} />
+                      <Input type="number" step="any" className="h-11 text-base font-bold" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

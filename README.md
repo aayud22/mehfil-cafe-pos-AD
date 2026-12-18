@@ -69,8 +69,8 @@ To test the system from different role perspectives, use any of the pre-configur
 - [x] PWA manifest for mobile installation
 
 ### ⏳ Version 2: Backend Depth (Stock & Advanced Expenses)
-- [ ] Recipe linkage engine (e.g., 1 Cappuccino = 200 ml milk + 18 g coffee)
-- [ ] Automatic inventory deduction on order completion
+- [x] Recipe linkage engine (e.g., 1 Cappuccino = 200 ml milk + 18 g coffee)
+- [x] Automatic inventory deduction when an order is placed (returned to stock if cancelled before cooking)
 - [ ] Low-stock threshold alerts
 - [ ] Vendor bill tracking and expense categorization
 
