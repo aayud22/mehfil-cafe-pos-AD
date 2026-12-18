@@ -23,6 +23,7 @@ export const translations = {
     // Navigation
     nav_dashboard: 'Owner Dashboard',
     nav_reports: 'Monthly Report',
+    nav_bestsellers: 'Best Sellers',
     nav_settings: 'Settings',
     nav_menu: 'Menu Catalog',
     nav_modifiers: 'Modifiers',
@@ -31,6 +32,7 @@ export const translations = {
     nav_stock: 'Stock & Inventory',
     nav_vendors: 'Vendor Dues',
     nav_staff: 'Staff & Payroll',
+    nav_customers: 'Customers & Loyalty',
     nav_waiter: 'Floor POS',
     nav_kitchen: 'Kitchen Display (KDS)',
     nav_cashier: 'Cashier Billing',
@@ -99,6 +101,7 @@ export const translations = {
     // Navigation
     nav_dashboard: 'मालिक डैशबोर्ड',
     nav_reports: 'मासिक रिपोर्ट',
+    nav_bestsellers: 'सबसे ज़्यादा बिकने वाले',
     nav_settings: 'सेटिंग्स',
     nav_menu: 'मेनू कैटलॉग',
     nav_modifiers: 'मॉडिफ़ायर्स',
@@ -107,6 +110,7 @@ export const translations = {
     nav_stock: 'स्टॉक और इन्वेंटरी',
     nav_vendors: 'वेंडर बकाया',
     nav_staff: 'स्टाफ और वेतन',
+    nav_customers: 'ग्राहक और लॉयल्टी',
     nav_waiter: 'फ्लोर पीओएस',
     nav_kitchen: 'किचन डिस्प्ले (KDS)',
     nav_cashier: 'कैशियर बिलिंग',

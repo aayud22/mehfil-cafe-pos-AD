@@ -167,6 +167,34 @@ export interface AppSettings {
   manager_max_discount_percent: number;
   upi_id?: string | null;
   upi_payee_name?: string | null;
+  loyalty_enabled?: boolean;
+  loyalty_points_per_100?: number;
+  loyalty_point_value?: number;
+  loyalty_min_redeem_points?: number;
+  loyalty_max_redeem_percent?: number;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string;
+  notes: string | null;
+  points: number;
+  visits: number;
+  total_spent: number;
+  last_visit_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LoyaltyTransaction {
+  id: string;
+  customer_id: string;
+  bill_id: string | null;
+  type: 'earn' | 'redeem' | 'adjust';
+  points: number;
+  note: string | null;
+  created_at: string;
 }
 
 export interface Bill {
@@ -184,6 +212,9 @@ export interface Bill {
   created_by: string | null;
   created_at: string;
   refunded_amount?: number;
+  customer_id?: string | null;
+  points_earned?: number;
+  points_redeemed?: number;
 }
 
 export interface Refund {
@@ -352,6 +383,27 @@ export interface MonthlyBusinessReport {
   net_profit: number;
   vendor_dues_pending: number;
   daily_breakdown: MonthlyDailyBreakdown[];
+}
+
+export interface ItemSalesRow {
+  menu_item_id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  revenue: number;
+  orders: number;
+  revenue_share_pct: number | null;
+}
+
+export interface ItemSalesReport {
+  from: string;
+  to: string;
+  days: number;
+  total_quantity: number;
+  total_revenue: number;
+  items: ItemSalesRow[];
+  categories: Array<{ category: string; quantity: number; revenue: number }>;
+  not_sold: Array<{ menu_item_id: string; name: string; category: string; is_available: boolean }>;
 }
 
 export interface KitchenPerformanceReport {

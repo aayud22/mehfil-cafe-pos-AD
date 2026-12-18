@@ -17,6 +17,12 @@ import {
 } from '@/components/ui/select';
 import { UpiQrCard } from '@/components/cashier/UpiQrCard';
 import {
+  CustomerLoyaltyPanel,
+  EMPTY_LOYALTY,
+  LoyaltySelection,
+  pointsValue,
+} from '@/components/cashier/CustomerLoyaltyPanel';
+import {
   X,
   Ban,
   Plus,
@@ -71,6 +77,7 @@ export default function CashierOrderBillPage({
   const [discountValue, setDiscountValue] = useState<string>('');
   const [discountReasonSelect, setDiscountReasonSelect] = useState<string>('');
   const [discountCustomReason, setDiscountCustomReason] = useState<string>('');
+  const [loyalty, setLoyalty] = useState<LoyaltySelection>(EMPTY_LOYALTY);
 
   const [preview, setPreview] = useState<BillPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -149,13 +156,20 @@ export default function CashierOrderBillPage({
     const timer = setTimeout(async () => {
       setPreviewLoading(true);
       setPreviewError(null);
-      const numVal = discountType === 'none' ? 0 : Math.max(0, parseFloat(discountValue) || 0);
+      const redeemValue = loyalty.redeemPoints > 0 ? pointsValue(loyalty.redeemPoints, settings) : 0;
+      const effectiveType = redeemValue > 0 ? 'flat' : discountType;
+      const numVal =
+        redeemValue > 0
+          ? redeemValue
+          : discountType === 'none'
+            ? 0
+            : Math.max(0, parseFloat(discountValue) || 0);
 
       const { data, error } = await supabase.rpc('get_bill_preview', {
         p_table_id: null,
         p_order_id: order.id,
         p_item_ids: null,
-        p_discount_type: discountType,
+        p_discount_type: effectiveType,
         p_discount_value: numVal,
       });
 
@@ -182,7 +196,7 @@ export default function CashierOrderBillPage({
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [loading, order, discountType, discountValue, supabase, userEditedPayments]);
+  }, [loading, order, discountType, discountValue, loyalty.redeemPoints, settings, supabase, userEditedPayments]);
 
   const maxDiscountPercent = useMemo(() => {
     if (userRole === 'owner') return 100;
@@ -224,6 +238,8 @@ export default function CashierOrderBillPage({
         discount_type: discountType,
         discount_value: discountType === 'none' ? 0 : parseFloat(discountValue) || 0,
         discount_reason: discountType === 'none' ? null : finalDiscountReason,
+        customer_id: loyalty.customer?.id ?? null,
+        redeem_points: loyalty.redeemPoints,
       });
 
       if (!res.ok) {
@@ -271,7 +287,9 @@ export default function CashierOrderBillPage({
     isUnfinished ||
     remainingPaise !== 0 ||
     hasUnconfirmedUpi ||
-    (discountType !== 'none' && !finalDiscountReason);
+    (discountType !== 'none' && !finalDiscountReason) ||
+    (loyalty.redeemPoints > 0 &&
+      loyalty.redeemPoints < Number(settings?.loyalty_min_redeem_points ?? 50));
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-8">
@@ -384,6 +402,19 @@ export default function CashierOrderBillPage({
         </CardContent>
       </Card>
 
+      <CustomerLoyaltyPanel
+        settings={settings}
+        subtotal={preview?.subtotal ?? 0}
+        netAmount={(preview?.subtotal ?? 0) - (preview?.discount_amount ?? 0)}
+        manualDiscountActive={discountType !== 'none'}
+        value={loyalty}
+        onChange={(next) => {
+          setLoyalty(next);
+          setUserEditedPayments(false);
+        }}
+        disabled={isProcessing}
+      />
+
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <Card className="border-border shadow-md">
           <CardHeader className="pb-3 border-b border-border flex flex-row items-center justify-between">
@@ -400,6 +431,7 @@ export default function CashierOrderBillPage({
                   type="button"
                   size="sm"
                   variant={discountType === type ? 'default' : 'outline'}
+                  disabled={loyalty.redeemPoints > 0}
                   onClick={() => {
                     setDiscountType(type);
                     if (type === 'none') {

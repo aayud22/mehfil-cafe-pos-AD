@@ -22,7 +22,7 @@ export default async function ReceiptPage({ params }: PageProps) {
   const [billRes, itemsRes, paymentsRes, settingsRes] = await Promise.all([
     supabase
       .from('bills')
-      .select(`*, table:cafe_tables(label)`)
+      .select(`*, table:cafe_tables(label), customer:customers(name, phone, points)`)
       .eq('id', receiptId)
       .single(),
     supabase
@@ -337,6 +337,33 @@ export default async function ReceiptPage({ params }: PageProps) {
             <div className="flex justify-between font-semibold">
               <span>Net paid</span>
               <span>{formatMoney(total - refunds.reduce((s, r) => s + Number(r.amount), 0))}</span>
+              </div>
+            </div>
+          )}
+
+        {/* Loyalty */}
+        {bill.customer && (
+          <div className="border-t border-dashed border-border pt-3 text-xs space-y-1 print:border-black">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground print:text-black">Customer</span>
+              <span className="font-semibold">
+                {(Array.isArray(bill.customer) ? bill.customer[0] : bill.customer)?.name} (xxxxxx
+                {String((Array.isArray(bill.customer) ? bill.customer[0] : bill.customer)?.phone || '').slice(-4)})
+              </span>
+            </div>
+            {Number(bill.points_redeemed || 0) > 0 && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground print:text-black">Points redeemed</span>
+                <span>-{bill.points_redeemed}</span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span className="text-muted-foreground print:text-black">Points earned</span>
+              <span>+{bill.points_earned || 0}</span>
+            </div>
+            <div className="flex justify-between font-semibold">
+              <span>Points balance</span>
+              <span>{(Array.isArray(bill.customer) ? bill.customer[0] : bill.customer)?.points ?? 0}</span>
             </div>
           </div>
         )}
