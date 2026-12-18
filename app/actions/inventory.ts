@@ -1,7 +1,14 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
-import { inventoryItemSchema, restockSchema, InventoryItemInput, RestockInput } from '@/schemas/inventory';
+import {
+  inventoryItemSchema,
+  restockSchema,
+  wasteSchema,
+  InventoryItemInput,
+  RestockInput,
+  WasteInput,
+} from '@/schemas/inventory';
 import { revalidatePath } from 'next/cache';
 
 export async function createInventoryItemAction(input: InventoryItemInput) {
@@ -93,6 +100,7 @@ export async function restockInventoryAction(input: RestockInput) {
     p_quantity: parsed.data.quantity,
     p_cost_per_unit: parsed.data.cost_per_unit ?? null,
     p_notes: parsed.data.notes ?? null,
+    p_expiry_date: parsed.data.expiry_date || null,
   });
 
   if (error) {
@@ -101,4 +109,33 @@ export async function restockInventoryAction(input: RestockInput) {
 
   revalidatePath('/manager/stock');
   return { success: true };
+}
+
+export async function recordWasteAction(input: WasteInput) {
+  const parsed = wasteSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.errors[0]?.message || 'Invalid waste entry' };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('record_inventory_waste', {
+    p_item_id: parsed.data.item_id,
+    p_quantity: parsed.data.quantity,
+    p_reason: parsed.data.reason,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath('/manager/stock');
+  return { success: true };
+}
+
+export async function writeOffBatchAction(batchId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(batchId)) return { error: 'Invalid batch' };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('write_off_batch', { p_batch_id: batchId });
+  if (error) return { error: error.message };
+
+  revalidatePath('/manager/stock');
+  return { success: true, quantity: Number(data ?? 0) };
 }

@@ -48,7 +48,7 @@ export function StockMovementsCard({ refreshKey }: { refreshKey?: unknown }) {
           <History className="h-4 w-4 text-primary" /> Recent Stock Movements
         </CardTitle>
         <CardDescription className="text-xs">
-          Restocks, and stock used automatically by orders (set recipes on the Menu page).
+          Restocks, waste, and stock used automatically by orders (set recipes on the Menu page).
         </CardDescription>
       </CardHeader>
       <CardContent>
