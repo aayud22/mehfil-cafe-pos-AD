@@ -21,6 +21,7 @@ import {
   ChefHat,
   Receipt,
   History,
+  CalendarClock,
 } from 'lucide-react';
 
 interface SidebarNavProps {
@@ -149,6 +150,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <Receipt
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-emerald-500 scale-105' : 'text-emerald-500/70'
+            }`}
+          />
+        );
+      case 'reservations':
+        return (
+          <CalendarClock
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-teal-400 scale-105' : 'text-teal-400/70'
             }`}
           />
         );

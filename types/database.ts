@@ -364,3 +364,19 @@ export interface KitchenPerformanceReport {
     items: string;
   }>;
 }
+
+export type ReservationStatus = 'booked' | 'seated' | 'completed' | 'cancelled' | 'no_show';
+
+export interface Reservation {
+  id: string;
+  customer_name: string;
+  phone: string | null;
+  party_size: number;
+  reserved_for: string;
+  duration_min: number;
+  table_id: string | null;
+  status: ReservationStatus;
+  notes: string | null;
+  created_at: string;
+  table?: Pick<CafeTable, 'id' | 'label' | 'seats'> | null;
+}

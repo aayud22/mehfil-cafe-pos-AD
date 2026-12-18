@@ -35,6 +35,7 @@ export const translations = {
     nav_kitchen: 'Kitchen Display (KDS)',
     nav_cashier: 'Cashier Billing',
     nav_history: 'Bill History',
+    nav_reservations: 'Reservations',
 
     // Waiter Floor & Order
     waiter_floor_title: 'Floor Tables (Waiter POS)',
@@ -111,6 +112,7 @@ export const translations = {
     nav_kitchen: 'किचन डिस्प्ले (KDS)',
     nav_cashier: 'कैशियर बिलिंग',
     nav_history: 'बिल इतिहास',
+    nav_reservations: 'टेबल बुकिंग',
 
     // Waiter Floor & Order
     waiter_floor_title: 'फ्लोर टेबल्स (वेटर पीओएस)',
