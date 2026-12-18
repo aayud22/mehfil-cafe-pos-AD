@@ -5,7 +5,7 @@ export type UserRole = Role; // Alias for backward compatibility
 export interface NavItem {
   href: string;
   label: string;
-  iconName: 'dashboard' | 'reports' | 'settings' | 'menu' | 'modifiers' | 'tables' | 'expenses' | 'stock' | 'vendors' | 'staff' | 'waiter' | 'kitchen' | 'cashier' | 'history' | 'reservations' | 'customers' | 'bestsellers' | 'feedback' | 'coupons' | 'timemenu' | 'rewards';
+  iconName: 'dashboard' | 'reports' | 'settings' | 'menu' | 'modifiers' | 'tables' | 'expenses' | 'stock' | 'vendors' | 'staff' | 'waiter' | 'kitchen' | 'cashier' | 'history' | 'reservations' | 'customers' | 'bestsellers' | 'coupons' | 'drawer' | 'timemenu' | 'rewards' | 'feedback';
   roles: Role[];
 }
 
@@ -143,6 +143,12 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['cashier', 'owner', 'manager'],
   },
   {
+    href: '/drawer',
+    label: 'Cash Drawer',
+    iconName: 'drawer',
+    roles: ['cashier', 'owner', 'manager'],
+  },
+  {
     href: '/reservations',
     label: 'Reservations',
     iconName: 'reservations',
@@ -176,6 +182,10 @@ export function canAccessRoute(role: Role, pathname: string): boolean {
   }
 
   if (pathname.startsWith('/cashier')) {
+    return role === 'cashier';
+  }
+
+  if (pathname.startsWith('/drawer')) {
     return role === 'cashier';
   }
 
