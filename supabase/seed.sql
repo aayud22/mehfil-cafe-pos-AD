@@ -97,3 +97,23 @@ INSERT INTO public.staff_attendance (staff_id, attendance_date, status, shift, c
   ('fb111111-1111-1111-1111-111111111112', (now() AT TIME ZONE 'Asia/Kolkata')::date, 'present', 'full_day', now() - INTERVAL '2 hours'),
   ('fb111111-1111-1111-1111-111111111114', (now() AT TIME ZONE 'Asia/Kolkata')::date, 'present', 'full_day', now() - INTERVAL '2 hours')
 ON CONFLICT (staff_id, attendance_date) DO NOTHING;
+
+-- Demo recipes (Release 5 Feature 8): stock is deducted automatically per order
+INSERT INTO public.menu_item_recipes (menu_item_id, inventory_item_id, quantity)
+SELECT r.menu_item_id::uuid, i.id, r.qty
+FROM (VALUES
+  ('a1111111-1111-1111-1111-111111111111', 'Arabica Medium Roast Beans', 0.018),
+  ('a1111111-1111-1111-1111-111111111112', 'Arabica Medium Roast Beans', 0.018),
+  ('a1111111-1111-1111-1111-111111111112', 'Full Cream Cow Milk', 0.200),
+  ('a1111111-1111-1111-1111-111111111113', 'Arabica Medium Roast Beans', 0.018),
+  ('a1111111-1111-1111-1111-111111111113', 'Full Cream Cow Milk', 0.250),
+  ('a1111111-1111-1111-1111-111111111115', 'Arabica Medium Roast Beans', 0.018),
+  ('a1111111-1111-1111-1111-111111111115', 'Full Cream Cow Milk', 0.150),
+  ('b1111111-1111-1111-1111-111111111112', 'Arabica Medium Roast Beans', 0.018),
+  ('b1111111-1111-1111-1111-111111111112', 'Full Cream Cow Milk', 0.250),
+  ('b1111111-1111-1111-1111-111111111112', 'Vanilla Gourmet Syrup', 0.030),
+  ('c1111111-1111-1111-1111-111111111111', 'Full Cream Cow Milk', 0.100),
+  ('d1111111-1111-1111-1111-111111111111', 'Sourdough & Burger Buns', 1)
+) AS r(menu_item_id, inventory_name, qty)
+JOIN public.inventory_items i ON i.name = r.inventory_name
+ON CONFLICT (menu_item_id, inventory_item_id) DO NOTHING;

@@ -260,6 +260,16 @@ export interface InventoryLog {
   notes: string | null;
   created_by: string | null;
   created_at: string;
+  order_id?: string | null;
+  order_item_id?: string | null;
+  item?: Pick<InventoryItem, 'id' | 'name' | 'unit'>;
+}
+
+export interface MenuItemRecipeLine {
+  menu_item_id: string;
+  inventory_item_id: string;
+  quantity: number;
+  inventory_item?: Pick<InventoryItem, 'id' | 'name' | 'unit' | 'cost_per_unit'>;
 }
 
 export type ShiftType = 'morning' | 'evening' | 'full_day';
