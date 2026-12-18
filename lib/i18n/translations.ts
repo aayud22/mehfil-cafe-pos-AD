@@ -23,6 +23,7 @@ export const translations = {
     // Navigation
     nav_dashboard: 'Owner Dashboard',
     nav_reports: 'Monthly Report',
+    nav_bestsellers: 'Best Sellers',
     nav_settings: 'Settings',
     nav_menu: 'Menu Catalog',
     nav_modifiers: 'Modifiers',
@@ -100,6 +101,7 @@ export const translations = {
     // Navigation
     nav_dashboard: 'मालिक डैशबोर्ड',
     nav_reports: 'मासिक रिपोर्ट',
+    nav_bestsellers: 'सबसे ज़्यादा बिकने वाले',
     nav_settings: 'सेटिंग्स',
     nav_menu: 'मेनू कैटलॉग',
     nav_modifiers: 'मॉडिफ़ायर्स',
