@@ -23,7 +23,7 @@ export default async function ReceiptPage({ params }: PageProps) {
   const [billRes, itemsRes, paymentsRes, settingsRes] = await Promise.all([
     supabase
       .from('bills')
-      .select(`*, table:cafe_tables(label), customer:customers(name, phone, points)`)
+      .select(`*, table:cafe_tables(label), customer:customers(name, phone, points, cashback_balance)`)
       .eq('id', receiptId)
       .single(),
     supabase
@@ -391,6 +391,18 @@ export default async function ReceiptPage({ params }: PageProps) {
               <span>Points balance</span>
               <span>{(Array.isArray(bill.customer) ? bill.customer[0] : bill.customer)?.points ?? 0}</span>
             </div>
+            {Number(bill.cashback_earned || 0) > 0 && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground print:text-black">Cashback earned</span>
+                <span>+{formatMoney(Number(bill.cashback_earned))}</span>
+              </div>
+            )}
+            {Number((Array.isArray(bill.customer) ? bill.customer[0] : bill.customer)?.cashback_balance || 0) > 0 && (
+              <div className="flex justify-between font-semibold">
+                <span>Cashback wallet</span>
+                <span>{formatMoney(Number((Array.isArray(bill.customer) ? bill.customer[0] : bill.customer)?.cashback_balance))}</span>
+              </div>
+            )}
           </div>
         )}
 
