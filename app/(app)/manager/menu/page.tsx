@@ -9,6 +9,7 @@ import { menuItemSchema, MenuItemInput } from '@/schemas/menu-item';
 import {
   createMenuItemAction,
   updateMenuItemAction,
+  setCategoryStationAction,
   toggleMenuItemAvailabilityAction,
 } from '@/app/actions/menu';
 import { setMenuItemModifierGroupsAction } from '@/app/actions/modifiers';
@@ -432,7 +433,27 @@ export default function ManagerMenuPage() {
                   <CardTitle className="text-base md:text-lg text-primary flex items-center gap-2">
                     <Coffee className="h-4 w-4" />
                     <span>{cat.name}</span>
-                    <Badge variant="secondary" className="ml-auto text-xs">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="ml-auto h-8 gap-1 text-[11px] font-bold"
+                      title="Which screen gets this category's KOT. Tap to switch."
+                      onClick={async () => {
+                        const next = cat.station === 'barista' ? 'kitchen' : 'barista';
+                        const res = await setCategoryStationAction(cat.id, next);
+                        if (res?.error) {
+                          toast.error('Could not change station', { description: res.error });
+                          return;
+                        }
+                        toast.success(`${cat.name} now goes to the ${next === 'barista' ? 'Barista' : 'Kitchen'} screen`);
+                        loadMenu();
+                      }}
+                    >
+                      {cat.station === 'barista' ? <Coffee className="h-3.5 w-3.5" /> : <ChefHat className="h-3.5 w-3.5" />}
+                      KOT: {cat.station === 'barista' ? 'Barista' : 'Kitchen'}
+                    </Button>
+                    <Badge variant="secondary" className="text-xs">
                       {catItems.length} items
                     </Badge>
                   </CardTitle>

@@ -8,10 +8,13 @@ export interface Profile {
   created_at: string;
 }
 
+export type KitchenStation = 'kitchen' | 'barista';
+
 export interface MenuCategory {
   id: string;
   name: string;
   sort_order: number;
+  station?: KitchenStation;
 }
 
 export interface ModifierOption {
@@ -96,6 +99,8 @@ export interface OrderItem {
   voided_at?: string | null;
   voided_by?: string | null;
   void_reason?: string | null;
+  station?: KitchenStation;
+  ready_at?: string | null;
   menu_item?: MenuItem;
 }
 

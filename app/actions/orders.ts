@@ -55,3 +55,18 @@ export async function updateOrderStatusAction(
   revalidatePath("/waiter")
   return { success: true }
 }
+
+export async function markStationReadyAction(orderId: string, station: "kitchen" | "barista") {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc("mark_station_ready", {
+    p_order_id: orderId,
+    p_station: station,
+  })
+  if (error) {
+    return { error: error.message }
+  }
+  revalidatePath("/kitchen")
+  revalidatePath("/waiter")
+  revalidatePath("/cashier")
+  return { success: true, status: String(data) }
+}
