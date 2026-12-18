@@ -10,6 +10,20 @@
 -- Only one discount per bill: manual, coupon, points, cashback or free item.
 -- ==============================================================================
 
+-- True when the signed-in user is active and has one of the roles
+create or replace function public.has_active_role(p_roles text[])
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and is_active and role = any(p_roles)
+  )
+$$;
+
 -- 1. Stamp cards ---------------------------------------------------------------
 create table if not exists public.stamp_cards (
   id uuid primary key default gen_random_uuid(),
@@ -65,7 +79,7 @@ declare
   v_card public.stamp_cards%rowtype;
   v_best numeric(10,2);
 begin
-  if public.current_user_role() not in ('owner', 'manager', 'cashier') then raise exception 'Not allowed'; end if;
+  if not public.has_active_role(array['owner', 'manager', 'cashier']) then raise exception 'Not allowed'; end if;
   select * into v_card from stamp_cards where id = p_card_id;
   if v_card.id is null then return 0; end if;
 
@@ -110,7 +124,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if public.current_user_role() not in ('owner', 'manager') then raise exception 'Not allowed'; end if;
+  if not public.has_active_role(array['owner', 'manager']) then raise exception 'Not allowed'; end if;
   update app_settings set cashback_percent = p_percent, cashback_min_bill = p_min_bill where id = 1;
 end;
 $$;
