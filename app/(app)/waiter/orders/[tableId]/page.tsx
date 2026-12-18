@@ -9,6 +9,8 @@ import { cacheGet, cacheSet, enqueueOrder, isNetworkError, newClientRef } from '
 import { createOrderAction, updateOrderStatusAction, setOrderHoldAction } from '@/app/actions/orders';
 import { transferTableAction, mergeTablesAction, requestBillAction } from '@/app/actions/tables';
 import { cancelOrder, voidOrderItem } from '@/app/actions/cancel';
+import { useMenuRules, applyMenuRules } from '@/hooks/useMenuRules';
+import { MenuRulesBanner } from '@/components/orders/MenuRulesBanner';
 import { formatMoney, formatTime } from '@/lib/format';
 import { getTableState, TABLE_STATE_META } from '@/lib/table-state';
 import { CancelReasonDialog } from '@/components/orders/CancelReasonDialog';
@@ -82,6 +84,7 @@ export default function WaiterOrderPage({
   const [userRole, setUserRole] = useState<UserRole>('waiter');
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const menuRules = useMenuRules();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [cart, setCart] = useState<Record<string, CartItem>>({});
   const [orderNote, setOrderNote] = useState('');
@@ -317,10 +320,12 @@ export default function WaiterOrderPage({
     return false;
   };
 
+  const menuNow = applyMenuRules(menuItems, menuRules);
+  const hiddenCategoryIds = new Set(menuRules?.hidden_category_ids || []);
   const filteredItems =
     selectedCategory === 'all'
-      ? menuItems
-      : menuItems.filter((i) => i.category_id === selectedCategory);
+      ? menuNow
+      : menuNow.filter((i) => i.category_id === selectedCategory);
 
   const handleSubmitOrder = async (hold = false) => {
     if (!table || cartList.length === 0) return;
@@ -937,6 +942,7 @@ export default function WaiterOrderPage({
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Catalog Column */}
             <div className="space-y-4 lg:col-span-2">
+              <MenuRulesBanner rules={menuRules} />
               {/* Category Pills */}
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
                 <Button
@@ -947,7 +953,7 @@ export default function WaiterOrderPage({
                 >
                   All Items
                 </Button>
-                {categories.map((cat) => (
+                {categories.filter((cat) => !hiddenCategoryIds.has(cat.id)).map((cat) => (
                   <Button
                     key={cat.id}
                     variant={selectedCategory === cat.id ? 'default' : 'outline'}
@@ -979,6 +985,11 @@ export default function WaiterOrderPage({
                         </h4>
                         <div className="flex items-center gap-2 mt-0.5">
                           <p className="text-xs font-bold text-primary">
+                            {item.regular_price && (
+                              <span className="mr-1 text-muted-foreground line-through font-normal">
+                                {formatMoney(item.regular_price)}
+                              </span>
+                            )}
                             {formatMoney(item.price)}
                           </p>
                           {hasMods && (

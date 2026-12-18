@@ -24,6 +24,7 @@ import {
   CalendarClock,
   Gift,
   MessageSquareHeart,
+  Clock3,
   TicketPercent,
   Award,
 } from 'lucide-react';
@@ -178,6 +179,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <MessageSquareHeart
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-rose-400 scale-105' : 'text-rose-400/70'
+            }`}
+          />
+        );
+      case 'timemenu':
+        return (
+          <Clock3
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-orange-400 scale-105' : 'text-orange-400/70'
             }`}
           />
         );
