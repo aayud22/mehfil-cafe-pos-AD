@@ -25,6 +25,7 @@ import {
   Gift,
   Clock3,
   TicketPercent,
+  Sparkles,
   Award,
   Snail,
 } from 'lucide-react';
@@ -195,6 +196,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <Snail
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-sky-400 scale-105' : 'text-sky-400/70'
+            }`}
+          />
+        );
+      case 'rewards':
+        return (
+          <Sparkles
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-emerald-400 scale-105' : 'text-emerald-400/70'
             }`}
           />
         );
