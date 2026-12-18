@@ -30,6 +30,13 @@ import {
   User,
 } from 'lucide-react';
 
+interface UpcomingReservation {
+  id: string;
+  customer_name: string;
+  party_size: number;
+  reserved_for: string;
+}
+
 export default function WaiterFloorPage() {
   const [activeTab, setActiveTab] = useState<OrderType>('dine_in');
   const [tables, setTables] = useState<CafeTable[]>([]);
@@ -43,6 +50,7 @@ export default function WaiterFloorPage() {
     title: '',
   });
 
+  const [upcoming, setUpcoming] = useState<Record<string, UpcomingReservation>>({});
   const supabase = createClient();
   const { t } = useLanguage();
 
@@ -64,6 +72,22 @@ export default function WaiterFloorPage() {
     ]);
 
     if (tableRes.data) setTables(tableRes.data as CafeTable[]);
+
+    // Bookings starting from 30 min ago to 3 hours ahead, shown on table cards
+    const now = Date.now();
+    const { data: resData } = await supabase
+      .from('reservations')
+      .select('id, table_id, customer_name, party_size, reserved_for')
+      .eq('status', 'booked')
+      .not('table_id', 'is', null)
+      .gte('reserved_for', new Date(now - 30 * 60000).toISOString())
+      .lte('reserved_for', new Date(now + 3 * 3600000).toISOString())
+      .order('reserved_for');
+    const byTable: Record<string, UpcomingReservation> = {};
+    (resData || []).forEach((r: UpcomingReservation & { table_id: string }) => {
+      if (!byTable[r.table_id]) byTable[r.table_id] = r;
+    });
+    setUpcoming(byTable);
     if (dineInRes.data) setDineInOrders(dineInRes.data as Order[]);
     if (readyRes.data) {
       setReadyTableIds(new Set<string>(readyRes.data.map((o) => o.table_id).filter(Boolean)));
@@ -80,6 +104,7 @@ export default function WaiterFloorPage() {
       .channel('waiter-floor-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cafe_tables' }, () => loadData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => loadData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reservations' }, () => loadData())
       .subscribe();
 
     return () => {
@@ -197,6 +222,11 @@ export default function WaiterFloorPage() {
                     <Users className="h-4 w-4" />
                     <span>{table.seats} {t('seats')}</span>
                   </div>
+                  {upcoming[table.id] && (
+                    <p className="-mt-1 mb-1 truncate rounded-md bg-teal-500/15 px-2 py-0.5 text-[10px] font-bold text-teal-500">
+                      Reserved {formatTime(upcoming[table.id].reserved_for)} · {upcoming[table.id].customer_name} ({upcoming[table.id].party_size})
+                    </p>
+                  )}
 
                   <Button
                     variant="default"
