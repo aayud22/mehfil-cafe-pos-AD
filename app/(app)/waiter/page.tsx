@@ -12,6 +12,7 @@ import { updateOrderStatusAction } from '@/app/actions/orders';
 import { cancelOrder } from '@/app/actions/cancel';
 import { CancelReasonDialog } from '@/components/orders/CancelReasonDialog';
 import { toast } from 'sonner';
+import { QrOrderRequests } from '@/components/qr/QrOrderRequests';
 
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -128,6 +129,8 @@ export default function WaiterFloorPage() {
 
   return (
     <div className="space-y-6">
+      <QrOrderRequests />
+
       {/* Header + Tabs */}
       <div className="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
