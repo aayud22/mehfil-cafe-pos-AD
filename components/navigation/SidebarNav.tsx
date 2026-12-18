@@ -23,6 +23,7 @@ import {
   History,
   CalendarClock,
   Gift,
+  Clock3,
   Award,
 } from 'lucide-react';
 
@@ -168,6 +169,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <Gift
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-pink-400 scale-105' : 'text-pink-400/70'
+            }`}
+          />
+        );
+      case 'timemenu':
+        return (
+          <Clock3
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-orange-400 scale-105' : 'text-orange-400/70'
             }`}
           />
         );

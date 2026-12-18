@@ -45,6 +45,8 @@ export interface MenuItem {
   price: number;
   is_available: boolean;
   created_at: string;
+  // Set on the ordering screen during a happy hour: the price before the discount
+  regular_price?: number;
   category?: MenuCategory;
   modifier_groups?: Array<{ group_id: string; sort_order: number; group?: ModifierGroup }>;
 }
@@ -443,4 +445,17 @@ export interface Reservation {
   notes: string | null;
   created_at: string;
   table?: Pick<CafeTable, 'id' | 'label' | 'seats'> | null;
+}
+
+export interface MenuTimeSlot {
+  id: string;
+  name: string;
+  kind: 'menu' | 'happy_hour';
+  start_time: string;
+  end_time: string;
+  days: number[];
+  category_ids: string[];
+  discount_percent: number;
+  is_active: boolean;
+  created_at: string;
 }
