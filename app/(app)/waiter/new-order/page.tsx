@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { MenuItem, MenuCategory, ModifierGroup, ModifierOption } from '@/types/database';
 import { orderSchema, OrderInput } from '@/schemas/order';
+import { cacheGet, cacheSet, enqueueOrder, isNetworkError, newClientRef } from '@/lib/offline-queue';
 import { createOrderAction } from '@/app/actions/orders';
 import { formatMoney } from '@/lib/format';
 import { ModifierDrawer } from '@/components/orders/ModifierDrawer';
@@ -73,8 +74,18 @@ export default function NewOffPremiseOrderPage() {
           .eq('is_available', true)
           .order('name', { ascending: true }),
       ]);
-      if (catRes.data) setCategories(catRes.data as MenuCategory[]);
-      if (itemRes.data) setMenuItems(itemRes.data as MenuItem[]);
+      if (catRes.data) {
+        setCategories(catRes.data as MenuCategory[]);
+        cacheSet('waiter-menu-categories', catRes.data);
+      } else {
+        setCategories(cacheGet<MenuCategory[]>('waiter-menu-categories') || []);
+      }
+      if (itemRes.data) {
+        setMenuItems(itemRes.data as MenuItem[]);
+        cacheSet('waiter-menu-items-all', itemRes.data);
+      } else {
+        setMenuItems(cacheGet<MenuItem[]>('waiter-menu-items-all') || []);
+      }
       setLoading(false);
     }
     loadMenu();
@@ -161,6 +172,7 @@ export default function NewOffPremiseOrderPage() {
     if (cartList.length === 0) return;
 
     const rawPayload: OrderInput = {
+      client_ref: newClientRef(),
       order_type: orderType,
       table_id: null,
       customer_name: customerName.trim() || null,
@@ -184,7 +196,33 @@ export default function NewOffPremiseOrderPage() {
 
     setIsSubmitting(true);
     try {
-      const res = await createOrderAction(parsed.data);
+      const saveOffline = () => {
+        const who = customerName.trim();
+        enqueueOrder(
+          parsed.data as OrderInput & { client_ref: string },
+          `${orderType === 'takeaway' ? 'Takeaway' : 'Delivery'}${who ? ` · ${who}` : ''}`
+        );
+        toast.warning('No internet. Order saved on this device', {
+          description: 'It will be sent to the kitchen automatically when WiFi is back.',
+        });
+        router.push('/waiter');
+      };
+
+      if (!navigator.onLine) {
+        saveOffline();
+        return;
+      }
+
+      let res: Awaited<ReturnType<typeof createOrderAction>>;
+      try {
+        res = await createOrderAction(parsed.data);
+      } catch (err) {
+        if (isNetworkError(err)) {
+          saveOffline();
+          return;
+        }
+        throw err;
+      }
       if (res?.error) {
         toast.error('Failed to dispatch order', { description: res.error });
       } else {

@@ -43,7 +43,9 @@ export async function middleware(request: NextRequest) {
     pathname === '/login' ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/icons') ||
-    pathname === '/manifest.json'
+    pathname === '/manifest.json' ||
+    pathname === '/sw.js' ||
+    pathname === '/offline.html'
   ) {
     if (user && pathname === '/login') {
       return NextResponse.redirect(new URL('/', request.url));

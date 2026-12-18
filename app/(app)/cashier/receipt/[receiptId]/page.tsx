@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { ArrowLeft, AlertCircle, Receipt as ReceiptIcon, History } from 'lucide-react';
 import PrintReceiptButton from './PrintReceiptButton';
 import RefundButton from './RefundButton';
+import WhatsAppShareButton from './WhatsAppShareButton';
 
 interface PageProps {
   params: Promise<{ receiptId: string }>;
@@ -156,6 +157,30 @@ export default async function ReceiptPage({ params }: PageProps) {
   const formatModeLabel = (mode: string) =>
     mode === 'upi' ? 'UPI' : mode === 'card' ? 'Card' : 'Cash';
 
+  // Plain-text bill for WhatsApp (*text* is bold in WhatsApp)
+  const rupees = (n: number) => `Rs ${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  const whatsappMessage = [
+    `*${cafeName}*`,
+    `Bill #${billNumber} · ${orderTargetLabel}`,
+    formatDateTime(billDate),
+    '',
+    ...mergedItems.map(
+      (it) => `${it.quantity} x ${it.name}${it.modifiersText ? ` (${it.modifiersText})` : ''} = ${rupees(it.lineTotal)}`
+    ),
+    '',
+    `Subtotal: ${rupees(subtotal)}`,
+    ...(discountAmount > 0 ? [`Discount: -${rupees(discountAmount)}`] : []),
+    ...(taxAmount > 0 ? [`GST (${taxRate}%): ${rupees(taxAmount)}`] : []),
+    ...(Math.abs(roundOff) >= 0.01 ? [`Round off: ${rupees(roundOff)}`] : []),
+    `*Total: ${rupees(total)}*`,
+    ...(payments.length > 0
+      ? [`Paid by: ${payments.map((p: any) => `${formatModeLabel(p.mode)} ${rupees(Number(p.amount))}`).join(', ')}`]
+      : []),
+    ...(gstin ? [`GSTIN: ${gstin}`] : []),
+    '',
+    'Thank you for visiting! 🙏',
+  ].join('\n');
+
   return (
     <div className="flex flex-col items-center justify-center py-6 px-4 print:p-0 print:m-0 print:bg-white">
       {/* Top Action Bar (hidden when printed) */}
@@ -181,6 +206,7 @@ export default async function ReceiptPage({ params }: PageProps) {
               remaining={Math.max(0, Number(bill.total || 0) - Number(bill.refunded_amount || 0))}
             />
           )}
+          <WhatsAppShareButton message={whatsappMessage} />
           <PrintReceiptButton />
         </div>
       </div>
