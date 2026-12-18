@@ -20,6 +20,8 @@ import {
   restockInventoryAction,
 } from '@/app/actions/inventory';
 import { formatMoney } from '@/lib/format';
+import { ExportCsvButton } from '@/components/export/ExportCsvButton';
+import { downloadCsv } from '@/lib/csv';
 import { StockMovementsCard } from '@/components/inventory/StockMovementsCard';
 import { toast } from 'sonner';
 
@@ -285,10 +287,29 @@ export default function StockInventoryPage() {
           </p>
         </div>
 
-        <Button onClick={handleOpenCreateItem} className="h-11 font-bold gap-2">
-          <Plus className="h-4 w-4" />
-          <span>Add Stock Item</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <ExportCsvButton
+            className="h-11"
+            disabled={items.length === 0}
+            onExport={() =>
+              downloadCsv('stock', items, [
+                { header: 'Item', value: (i) => i.name },
+                { header: 'Category', value: (i) => i.category },
+                { header: 'Current Stock', value: (i) => Number(i.current_stock) },
+                { header: 'Unit', value: (i) => i.unit },
+                { header: 'Alert Level', value: (i) => Number(i.min_threshold) },
+                { header: 'Low?', value: (i) => (Number(i.current_stock) <= Number(i.min_threshold) ? 'Yes' : 'No') },
+                { header: 'Cost per Unit', value: (i) => Number(i.cost_per_unit) },
+                { header: 'Stock Value', value: (i) => Number(i.current_stock) * Number(i.cost_per_unit || 0) },
+                { header: 'Vendor', value: (i) => i.vendor?.name || '' },
+              ])
+            }
+          />
+          <Button onClick={handleOpenCreateItem} className="h-11 font-bold gap-2">
+            <Plus className="h-4 w-4" />
+            <span>Add Stock Item</span>
+          </Button>
+        </div>
       </div>
 
       {/* Summary Metrics */}

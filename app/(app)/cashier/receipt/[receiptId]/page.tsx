@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ArrowLeft, AlertCircle, Receipt as ReceiptIcon, History } from 'lucide-react';
 import PrintReceiptButton from './PrintReceiptButton';
+import WhatsAppShareButton from './WhatsAppShareButton';
 
 interface PageProps {
   params: Promise<{ receiptId: string }>;
@@ -148,10 +149,34 @@ export default async function ReceiptPage({ params }: PageProps) {
   const formatModeLabel = (mode: string) =>
     mode === 'upi' ? 'UPI' : mode === 'card' ? 'Card' : 'Cash';
 
+  // Plain-text bill for WhatsApp (*text* is bold in WhatsApp)
+  const rupees = (n: number) => `Rs ${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  const whatsappMessage = [
+    `*${cafeName}*`,
+    `Bill #${billNumber} · ${orderTargetLabel}`,
+    formatDateTime(billDate),
+    '',
+    ...mergedItems.map(
+      (it) => `${it.quantity} x ${it.name}${it.modifiersText ? ` (${it.modifiersText})` : ''} = ${rupees(it.lineTotal)}`
+    ),
+    '',
+    `Subtotal: ${rupees(subtotal)}`,
+    ...(discountAmount > 0 ? [`Discount: -${rupees(discountAmount)}`] : []),
+    ...(taxAmount > 0 ? [`GST (${taxRate}%): ${rupees(taxAmount)}`] : []),
+    ...(Math.abs(roundOff) >= 0.01 ? [`Round off: ${rupees(roundOff)}`] : []),
+    `*Total: ${rupees(total)}*`,
+    ...(payments.length > 0
+      ? [`Paid by: ${payments.map((p: any) => `${formatModeLabel(p.mode)} ${rupees(Number(p.amount))}`).join(', ')}`]
+      : []),
+    ...(gstin ? [`GSTIN: ${gstin}`] : []),
+    '',
+    'Thank you for visiting! 🙏',
+  ].join('\n');
+
   return (
     <div className="flex flex-col items-center justify-center py-6 px-4 print:p-0 print:m-0 print:bg-white">
       {/* Top Action Bar (hidden when printed) */}
-      <div className="w-full max-w-sm mb-4 flex items-center justify-between print:hidden gap-2">
+      <div className="w-full max-w-sm mb-4 flex flex-wrap items-center justify-between print:hidden gap-2">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" asChild className="h-11 text-xs border-border px-3">
             <Link href="/cashier">
@@ -166,7 +191,10 @@ export default async function ReceiptPage({ params }: PageProps) {
             </Link>
           </Button>
         </div>
-        <PrintReceiptButton />
+        <div className="flex items-center gap-2">
+          <WhatsAppShareButton message={whatsappMessage} />
+          <PrintReceiptButton />
+        </div>
       </div>
 
       {/* Thermal Receipt Card */}
