@@ -7,6 +7,20 @@
 -- tables: everything goes through the functions below.
 -- ==============================================================================
 
+-- True when the signed-in user is active and has one of the roles
+create or replace function public.has_active_role(p_roles text[])
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and is_active and role = any(p_roles)
+  )
+$$;
+
 alter table public.cafe_tables
   add column if not exists qr_token text unique;
 
@@ -225,7 +239,7 @@ declare
   r public.qr_order_requests%rowtype;
   v_order uuid;
 begin
-  if public.current_user_role() not in ('waiter', 'cashier', 'owner', 'manager') then
+  if not public.has_active_role(array['waiter', 'cashier', 'owner', 'manager']) then
     raise exception 'Not allowed';
   end if;
   select * into r from qr_order_requests where id = p_request_id for update;
@@ -248,7 +262,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if public.current_user_role() not in ('waiter', 'cashier', 'owner', 'manager') then
+  if not public.has_active_role(array['waiter', 'cashier', 'owner', 'manager']) then
     raise exception 'Not allowed';
   end if;
   update qr_order_requests
@@ -268,7 +282,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if public.current_user_role() not in ('owner', 'manager') then raise exception 'Not allowed'; end if;
+  if not public.has_active_role(array['owner', 'manager']) then raise exception 'Not allowed'; end if;
   update app_settings set qr_ordering_enabled = p_enabled where id = 1;
 end;
 $$;
@@ -282,7 +296,7 @@ as $$
 declare
   v_token text := replace(gen_random_uuid()::text, '-', '');
 begin
-  if public.current_user_role() not in ('owner', 'manager') then raise exception 'Not allowed'; end if;
+  if not public.has_active_role(array['owner', 'manager']) then raise exception 'Not allowed'; end if;
   update cafe_tables set qr_token = v_token where id = p_table_id;
   if not found then raise exception 'Table not found'; end if;
   return v_token;
