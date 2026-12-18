@@ -23,6 +23,7 @@ import {
   History,
   CalendarClock,
   Gift,
+  MessageSquareHeart,
   Clock3,
   TicketPercent,
   Sparkles,
@@ -171,6 +172,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <Gift
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-pink-400 scale-105' : 'text-pink-400/70'
+            }`}
+          />
+        );
+      case 'feedback':
+        return (
+          <MessageSquareHeart
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-rose-400 scale-105' : 'text-rose-400/70'
             }`}
           />
         );

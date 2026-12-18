@@ -46,6 +46,8 @@ export async function middleware(request: NextRequest) {
     pathname === '/manifest.json' ||
     pathname === '/sw.js' ||
     pathname === '/offline.html' ||
+    // Customer feedback link from the bill (no login)
+    pathname.startsWith('/feedback/') ||
     // Customer self-ordering from a table QR code (no login)
     pathname.startsWith('/order/')
   ) {
