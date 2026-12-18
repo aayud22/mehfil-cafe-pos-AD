@@ -58,8 +58,9 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
-import { Plus, Coffee, Loader2, Edit3, ChefHat } from 'lucide-react';
+import { Plus, Coffee, Loader2, Edit3, ChefHat, Package } from 'lucide-react';
 import { RecipeDialog } from '@/components/inventory/RecipeDialog';
+import { ComboDialog } from '@/components/menu/ComboDialog';
 
 export default function ManagerMenuPage() {
   const [categories, setCategories] = useState<MenuCategory[]>([]);
@@ -71,6 +72,7 @@ export default function ManagerMenuPage() {
   const [createDrawerOpen, setCreateDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [recipeItem, setRecipeItem] = useState<MenuItem | null>(null);
+  const [comboItem, setComboItem] = useState<MenuItem | null>(null);
   const [recipeCounts, setRecipeCounts] = useState<Record<string, number>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -421,6 +423,13 @@ export default function ManagerMenuPage() {
         onSaved={loadMenu}
       />
 
+      <ComboDialog
+        item={comboItem}
+        menuItems={items}
+        onClose={() => setComboItem(null)}
+        onSaved={loadMenu}
+      />
+
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading menu catalog...</p>
       ) : (
@@ -466,8 +475,13 @@ export default function ManagerMenuPage() {
                         className="flex items-center justify-between rounded-xl border border-border bg-card/60 p-3.5 shadow-sm"
                       >
                         <div>
-                          <p className="text-sm font-semibold text-foreground">
+                          <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                             {item.name}
+                            {item.is_combo && (
+                              <Badge className="text-[9px] px-1.5 py-0 bg-fuchsia-500/20 text-fuchsia-300 border-0">
+                                COMBO
+                              </Badge>
+                            )}
                           </p>
                           <p className="text-xs font-bold text-primary mt-0.5">
                             {formatMoney(item.price)}
@@ -499,6 +513,17 @@ export default function ManagerMenuPage() {
                             title="Edit recipe (stock used per serving)"
                           >
                             <ChefHat className="h-4 w-4" />
+                          </Button>
+
+                          {/* Combo contents */}
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className={`h-8 w-8 hover:text-foreground ${item.is_combo ? 'text-fuchsia-400' : 'text-muted-foreground'}`}
+                            onClick={() => setComboItem(item)}
+                            title="Make this a combo (pick items inside)"
+                          >
+                            <Package className="h-4 w-4" />
                           </Button>
 
                           {/* Edit Item Dialog Trigger */}

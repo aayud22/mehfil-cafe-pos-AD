@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders';
+import { useComboContents } from '@/hooks/useComboContents';
 import { updateOrderStatusAction, markStationReadyAction } from '@/app/actions/orders';
 import { formatTime } from '@/lib/format';
 import { playNewTicketBeep } from '@/lib/audio';
@@ -23,6 +24,7 @@ const STATION_LABEL: Record<KitchenStation, string> = { kitchen: 'Kitchen', bari
 
 export default function KitchenPage() {
   const { orders, subscriptionStatus } = useRealtimeOrders();
+  const combos = useComboContents();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [stationView, setStationView] = useState<StationView>('all');
@@ -392,6 +394,11 @@ export default function KitchenPage() {
                                 )}
                                 {item.ready_at && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />}
                               </span>
+                              {combos[item.menu_item_id] && (
+                                <p className="text-xs font-semibold text-fuchsia-300 mt-0.5 whitespace-normal break-words">
+                                  Combo: {combos[item.menu_item_id]}
+                                </p>
+                              )}
                               {Array.isArray(item.modifiers) && item.modifiers.length > 0 && (
                                 <p className="text-xs font-bold text-primary/90 mt-0.5 whitespace-normal break-words">
                                   {item.modifiers.map((m) => m.option).join(' · ')}

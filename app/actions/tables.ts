@@ -154,6 +154,29 @@ export async function transferTableAction(input: TransferTableInput) {
   return { ok: true as const }
 }
 
+export async function mergeTablesAction(input: TransferTableInput) {
+  const parsed = transferTableSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false as const, error: parsed.error.errors[0]?.message || "Invalid merge request" }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("merge_tables", {
+    p_from: parsed.data.from_table_id,
+    p_into: parsed.data.to_table_id,
+  })
+
+  if (error) {
+    return { ok: false as const, error: error.message }
+  }
+
+  revalidatePath("/waiter")
+  revalidatePath("/kitchen")
+  revalidatePath("/cashier")
+  revalidatePath("/manager/tables")
+  return { ok: true as const }
+}
+
 export async function requestBillAction(input: RequestBillInput) {
   const parsed = requestBillSchema.safeParse(input)
   if (!parsed.success) {

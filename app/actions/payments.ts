@@ -65,6 +65,7 @@ export async function payTable(input: PayTableInput): Promise<PayTableResult> {
       p_discount_reason: parsed.data.discount_reason ?? null,
       p_customer_id: parsed.data.customer_id ?? null,
       p_redeem_points: parsed.data.redeem_points ?? 0,
+      p_coupon_code: parsed.data.coupon_code || null,
     })
 
     if (error) {
