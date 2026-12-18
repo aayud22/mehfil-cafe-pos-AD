@@ -8,7 +8,7 @@ import { playNewTicketBeep } from '@/lib/audio';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ChefHat, Clock, CheckCircle2, Flame, Utensils, Loader2, Volume2, VolumeX } from 'lucide-react';
+import { ChefHat, Clock, CheckCircle2, Flame, Utensils, Loader2, Volume2, VolumeX, Printer } from 'lucide-react';
 import { OrderStatus } from '@/types/database';
 import { getOrderDisplayLabel } from '@/lib/order-label';
 import { useLanguage } from '@/components/providers/LanguageProvider';
@@ -271,6 +271,15 @@ export default function KitchenPage() {
                   <div className="mt-2.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Clock className="h-3.5 w-3.5" />
                     <span>{formatTime(order.created_at)}</span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="ml-auto h-7 gap-1 px-2 text-[11px]"
+                      onClick={() => window.open(`/kot/${order.id}?auto=1`, '_blank')}
+                      title="Print Kitchen Order Ticket"
+                    >
+                      <Printer className="h-3.5 w-3.5" /> KOT
+                    </Button>
                   </div>
 
                   {order.note && (

@@ -54,6 +54,7 @@ import {
   CheckCircle2,
   ArrowRightLeft,
   Receipt,
+  Printer,
 } from 'lucide-react';
 
 interface CartItem {
@@ -708,6 +709,16 @@ export default function WaiterOrderPage({
                       </div>
                       <div className="flex items-center gap-1.5">
                         {getOrderStatusBadge(order.status)}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => window.open(`/kot/${order.id}?auto=1`, '_blank')}
+                          className="h-7 px-2 text-xs gap-1 text-muted-foreground"
+                          title="Print Kitchen Order Ticket"
+                        >
+                          <Printer className="h-3.5 w-3.5" />
+                          <span>KOT</span>
+                        </Button>
                         {order.status === 'ready' && (
                           <Button
                             size="sm"
