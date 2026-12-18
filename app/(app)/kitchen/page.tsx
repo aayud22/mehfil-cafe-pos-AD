@@ -79,7 +79,7 @@ export default function KitchenPage() {
   // Hide tickets with status 'served'. Sort by created_at ascending.
   const openKitchenOrders = useMemo(() => {
     return orders
-      .filter((o) => o.status === 'new' || o.status === 'preparing' || o.status === 'ready')
+      .filter((o) => !o.held_at && (o.status === 'new' || o.status === 'preparing' || o.status === 'ready'))
       .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
   }, [orders]);
 
