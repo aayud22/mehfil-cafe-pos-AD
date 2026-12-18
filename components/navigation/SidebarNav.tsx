@@ -26,6 +26,7 @@ import {
   MessageSquareHeart,
   Clock3,
   TicketPercent,
+  Sparkles,
   Award,
 } from 'lucide-react';
 
@@ -195,6 +196,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <TicketPercent
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-lime-400 scale-105' : 'text-lime-400/70'
+            }`}
+          />
+        );
+      case 'rewards':
+        return (
+          <Sparkles
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-emerald-400 scale-105' : 'text-emerald-400/70'
             }`}
           />
         );
