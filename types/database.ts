@@ -564,6 +564,43 @@ export interface GstReport {
     | null;
 }
 
+export interface SlowMovingMenuItem {
+  menu_item_id: string;
+  name: string;
+  category: string;
+  price: number;
+  is_available: boolean;
+  is_new: boolean;
+  quantity: number;
+  revenue: number;
+  last_sold_at: string | null;
+  days_since_sale: number | null;
+  status: 'never' | 'not_in_period' | 'slow';
+}
+
+export interface SlowMovingStockItem {
+  item_id: string;
+  name: string;
+  category: string;
+  unit: string;
+  current_stock: number;
+  cost_per_unit: number;
+  value: number;
+  last_used_at: string | null;
+  days_since_use: number | null;
+}
+
+export interface SlowMovingReport {
+  from: string;
+  to: string;
+  days: number;
+  min_per_week: number;
+  min_qty: number;
+  ok_count: number;
+  menu_items: SlowMovingMenuItem[];
+  stock_items: SlowMovingStockItem[];
+}
+
 export interface ExpiringBatch {
   batch_id: string;
   item_id: string;
