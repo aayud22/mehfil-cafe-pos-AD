@@ -47,7 +47,9 @@ export async function middleware(request: NextRequest) {
     pathname === '/sw.js' ||
     pathname === '/offline.html' ||
     // Customer feedback link from the bill (no login)
-    pathname.startsWith('/feedback/')
+    pathname.startsWith('/feedback/') ||
+    // Customer self-ordering from a table QR code (no login)
+    pathname.startsWith('/order/')
   ) {
     if (user && pathname === '/login') {
       return NextResponse.redirect(new URL('/', request.url));
