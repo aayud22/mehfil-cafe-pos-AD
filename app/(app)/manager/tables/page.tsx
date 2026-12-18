@@ -61,6 +61,8 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Users, Plus, Loader2, Edit2, Trash2 } from 'lucide-react';
+import { TableQrButton } from '@/components/qr/TableQrButton';
+import { QrOrderingToggle } from '@/components/qr/QrOrderingToggle';
 
 interface TableWithStatus extends CafeTable {
   hasOpenOrders: boolean;
@@ -387,6 +389,8 @@ export default function ManagerTablesPage() {
       )}
 
       {/* Tables Grid: Status strictly from orders, no manual "Mark Occupied" button */}
+      <QrOrderingToggle />
+
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading tables layout...</p>
       ) : (
@@ -427,6 +431,12 @@ export default function ManagerTablesPage() {
 
               {/* Action Buttons: Disabled when table has open orders */}
               <div className="mt-4 pt-3 border-t border-border flex items-center justify-between gap-2">
+                <TableQrButton
+                  tableId={table.id}
+                  tableLabel={table.label}
+                  token={table.qr_token}
+                  onChanged={loadTables}
+                />
                 <Button
                   size="sm"
                   variant="outline"

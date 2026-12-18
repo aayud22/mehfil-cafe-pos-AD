@@ -9,6 +9,7 @@ import { formatMoney, formatTime } from '@/lib/format';
 import { getTableState, TABLE_STATE_META } from '@/lib/table-state';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { getOrderDisplayLabel } from '@/lib/order-label';
+import { QrOrderRequests } from '@/components/qr/QrOrderRequests';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -275,6 +276,7 @@ export default function CashierPage() {
           </div>
         </div>
       )}
+      <QrOrderRequests />
 
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading occupied dining tables...</p>
