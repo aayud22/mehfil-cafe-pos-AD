@@ -564,6 +564,28 @@ export interface GstReport {
     | null;
 }
 
+export interface PeakHourRow {
+  hr: number;
+  bills: number;
+  sales: number;
+  items: number;
+  avg_bill: number;
+  dine_in: number;
+  takeaway: number;
+  delivery: number;
+}
+
+export interface PeakHoursReport {
+  from: string;
+  to: string;
+  days: number;
+  total_bills: number;
+  total_sales: number;
+  hours: PeakHourRow[];
+  heatmap: Array<{ dow: number; hr: number; bills: number; sales: number }>;
+  weekdays: Array<{ dow: number; days: number; bills: number; sales: number; avg_sales: number }>;
+}
+
 export interface SlowMovingMenuItem {
   menu_item_id: string;
   name: string;
