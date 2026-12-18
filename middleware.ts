@@ -45,7 +45,9 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/icons') ||
     pathname === '/manifest.json' ||
     pathname === '/sw.js' ||
-    pathname === '/offline.html'
+    pathname === '/offline.html' ||
+    // Customer self-ordering from a table QR code (no login)
+    pathname.startsWith('/order/')
   ) {
     if (user && pathname === '/login') {
       return NextResponse.redirect(new URL('/', request.url));
