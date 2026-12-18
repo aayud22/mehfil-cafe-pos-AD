@@ -28,6 +28,7 @@ import {
   TicketPercent,
   Sparkles,
   Award,
+  Landmark,
   Clock4,
   Snail,
   Vault,
@@ -199,6 +200,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <TicketPercent
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-lime-400 scale-105' : 'text-lime-400/70'
+            }`}
+          />
+        );
+      case 'gst':
+        return (
+          <Landmark
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-teal-400 scale-105' : 'text-teal-400/70'
             }`}
           />
         );

@@ -510,6 +510,60 @@ export interface Coupon {
   created_at: string;
 }
 
+export interface GstSummary {
+  bills: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  tax: number;
+  round_off: number;
+  total: number;
+  discount: number;
+  zero_tax_bills: number;
+  refunds: number;
+  refund_amount: number;
+  refund_tax: number;
+  refund_cgst: number;
+  refund_sgst: number;
+  net_taxable: number;
+  net_tax: number;
+  net_cgst: number;
+  net_sgst: number;
+}
+
+export interface GstReport {
+  from: string;
+  to: string;
+  cafe_name: string;
+  gstin: string | null;
+  summary: GstSummary;
+  by_rate: Array<{ tax_rate: number; bills: number; taxable: number; cgst: number; sgst: number; tax: number; total: number }>;
+  daily: Array<{
+    day: string;
+    bills: number;
+    taxable: number;
+    cgst: number;
+    sgst: number;
+    tax: number;
+    total: number;
+    refund_amount: number;
+    refund_tax: number;
+  }>;
+  bills:
+    | Array<{
+        id: string;
+        created_at: string;
+        order_type: string;
+        tax_rate: number;
+        taxable: number;
+        cgst: number;
+        sgst: number;
+        round_off: number;
+        total: number;
+      }>
+    | null;
+}
+
 export interface PeakHourRow {
   hr: number;
   bills: number;
