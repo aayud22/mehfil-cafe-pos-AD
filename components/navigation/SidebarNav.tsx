@@ -22,6 +22,7 @@ import {
   Receipt,
   History,
   CalendarClock,
+  Award,
 } from 'lucide-react';
 
 interface SidebarNavProps {
@@ -158,6 +159,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <CalendarClock
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-teal-400 scale-105' : 'text-teal-400/70'
+            }`}
+          />
+        );
+      case 'bestsellers':
+        return (
+          <Award
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-yellow-400 scale-105' : 'text-yellow-400/70'
             }`}
           />
         );
