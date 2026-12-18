@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ArrowLeft, AlertCircle, Receipt as ReceiptIcon, History } from 'lucide-react';
 import PrintReceiptButton from './PrintReceiptButton';
+import RefundButton from './RefundButton';
 import WhatsAppShareButton from './WhatsAppShareButton';
 
 interface PageProps {
@@ -13,7 +14,7 @@ interface PageProps {
 }
 
 export default async function ReceiptPage({ params }: PageProps) {
-  await requireRole(['cashier', 'owner', 'manager']);
+  const { role } = await requireRole(['cashier', 'owner', 'manager']);
 
   const { receiptId } = await params;
   const supabase = await createClient();
@@ -42,6 +43,13 @@ export default async function ReceiptPage({ params }: PageProps) {
   const items: any[] = itemsRes.data || [];
   const payments: any[] = paymentsRes.data || [];
   const settings: any = settingsRes.data;
+
+  const { data: refundRows } = await supabase
+    .from('refunds')
+    .select('id, amount, mode, reason, created_at')
+    .eq('bill_id', receiptId)
+    .order('created_at', { ascending: true });
+  const refunds: any[] = refundRows || [];
 
   if (!bill) {
     return (
@@ -192,6 +200,12 @@ export default async function ReceiptPage({ params }: PageProps) {
           </Button>
         </div>
         <div className="flex items-center gap-2">
+          {(role === 'owner' || role === 'manager') && bill && (
+            <RefundButton
+              billId={receiptId}
+              remaining={Math.max(0, Number(bill.total || 0) - Number(bill.refunded_amount || 0))}
+            />
+          )}
           <WhatsAppShareButton message={whatsappMessage} />
           <PrintReceiptButton />
         </div>
@@ -333,6 +347,25 @@ export default async function ReceiptPage({ params }: PageProps) {
             ))}
           </div>
         )}
+
+        {/* Refunds */}
+        {refunds.length > 0 && (
+          <div className="border-t border-dashed border-border pt-3 text-xs space-y-1 print:border-black">
+            <p className="font-bold text-destructive print:text-black">REFUNDED</p>
+            {refunds.map((r) => (
+              <div key={r.id} className="flex justify-between gap-2">
+                <span className="text-muted-foreground print:text-black">
+                  {formatDateTime(r.created_at)} · {formatModeLabel(r.mode)} · {r.reason}
+                </span>
+                <span className="shrink-0">-{formatMoney(Number(r.amount))}</span>
+              </div>
+            ))}
+            <div className="flex justify-between font-semibold">
+              <span>Net paid</span>
+              <span>{formatMoney(total - refunds.reduce((s, r) => s + Number(r.amount), 0))}</span>
+              </div>
+            </div>
+          )}
 
         {/* Loyalty */}
         {bill.customer && (

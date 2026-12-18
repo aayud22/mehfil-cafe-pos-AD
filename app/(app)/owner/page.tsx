@@ -184,6 +184,7 @@ export default function OwnerDashboardPage() {
   const gstCollected = Number(stats.gst_collected_today || 0);
   const netSales = Number(stats.net_sales_today ?? totalCollected - gstCollected);
   const discountsGiven = Number(stats.discounts_today || 0);
+  const refundsGiven = Number(stats.refunds_today || 0);
   const expenses = Number(stats.today_expenses || 0);
   const profit = Number(stats.today_profit || 0);
   const totalOrders = stats.orders_count || 0;
@@ -258,6 +259,7 @@ export default function OwnerDashboardPage() {
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               GST collected · Discounts given: {formatMoney(discountsGiven)}
+              {refundsGiven > 0 && <> · Refunds: {formatMoney(refundsGiven)}</>}
             </p>
           </CardContent>
         </Card>
