@@ -39,6 +39,7 @@ export const payTableSchema = z
     discount_reason: z.string().max(120, "Reason must be 120 characters or less").nullable().optional(),
     customer_id: z.string().uuid("Invalid customer").nullable().optional(),
     redeem_points: z.coerce.number().int("Points must be a whole number").min(0).default(0),
+    coupon_code: z.string().trim().max(20).nullable().optional(),
   })
   .refine((data) => Boolean(data.table_id || data.order_id), {
     message: "Table or order is required",
@@ -58,6 +59,10 @@ export const payTableSchema = z
   .refine((data) => !data.redeem_points || data.discount_type === "none", {
     message: "Points cannot be combined with another discount",
     path: ["redeem_points"],
+  })
+  .refine((data) => !data.coupon_code || (data.discount_type === "none" && !data.redeem_points), {
+    message: "A coupon cannot be combined with another discount or points",
+    path: ["coupon_code"],
   })
   .refine(
     (data) =>
