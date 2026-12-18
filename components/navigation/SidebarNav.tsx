@@ -6,6 +6,7 @@ import { NavItem } from '@/lib/auth/roles';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { TranslationKey } from '@/lib/i18n/translations';
 import { Button } from '@/components/ui/button';
+import { useLowStockItems } from '@/components/providers/LowStockProvider';
 import {
   LayoutDashboard,
   FileBarChart,
@@ -31,6 +32,7 @@ interface SidebarNavProps {
 export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
   const pathname = usePathname();
   const { t } = useLanguage();
+  const lowStockCount = useLowStockItems().length;
 
   const getTranslatedLabel = (iconName: NavItem['iconName'], fallback: string) => {
     const key = `nav_${iconName}` as TranslationKey;
@@ -186,6 +188,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
             >
               {renderIcon(item.iconName, active)}
               <span>{getTranslatedLabel(item.iconName, item.label)}</span>
+              {item.iconName === 'stock' && lowStockCount > 0 && (
+                <span
+                  className="ml-auto rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-destructive-foreground"
+                  title={`${lowStockCount} item(s) low on stock`}
+                >
+                  {lowStockCount}
+                </span>
+              )}
             </Button>
           </Link>
         );

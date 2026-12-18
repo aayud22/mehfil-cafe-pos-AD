@@ -57,7 +57,8 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
-import { Plus, Coffee, Loader2, Edit3 } from 'lucide-react';
+import { Plus, Coffee, Loader2, Edit3, ChefHat } from 'lucide-react';
+import { RecipeDialog } from '@/components/inventory/RecipeDialog';
 
 export default function ManagerMenuPage() {
   const [categories, setCategories] = useState<MenuCategory[]>([]);
@@ -68,6 +69,8 @@ export default function ManagerMenuPage() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [createDrawerOpen, setCreateDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [recipeItem, setRecipeItem] = useState<MenuItem | null>(null);
+  const [recipeCounts, setRecipeCounts] = useState<Record<string, number>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const supabase = createClient();
@@ -111,6 +114,15 @@ export default function ManagerMenuPage() {
       .select('*')
       .order('name');
     if (mgData) setModifierGroups(mgData as ModifierGroup[]);
+
+    const { data: recipeData } = await supabase
+      .from('menu_item_recipes')
+      .select('menu_item_id');
+    const counts: Record<string, number> = {};
+    (recipeData || []).forEach((r: { menu_item_id: string }) => {
+      counts[r.menu_item_id] = (counts[r.menu_item_id] || 0) + 1;
+    });
+    setRecipeCounts(counts);
     setLoading(false);
   };
 
@@ -402,6 +414,12 @@ export default function ManagerMenuPage() {
         </Dialog>
       )}
 
+      <RecipeDialog
+        item={recipeItem}
+        onClose={() => setRecipeItem(null)}
+        onSaved={loadMenu}
+      />
+
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading menu catalog...</p>
       ) : (
@@ -433,6 +451,11 @@ export default function ManagerMenuPage() {
                           <p className="text-xs font-bold text-primary mt-0.5">
                             {formatMoney(item.price)}
                           </p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {recipeCounts[item.id]
+                              ? `Recipe: ${recipeCounts[item.id]} ingredient${recipeCounts[item.id] > 1 ? 's' : ''}`
+                              : 'No recipe'}
+                          </p>
                         </div>
 
                         <div className="flex items-center gap-2">
@@ -445,6 +468,17 @@ export default function ManagerMenuPage() {
                           >
                             {item.is_available ? 'Available' : 'Sold Out'}
                           </Badge>
+
+                          {/* Recipe (auto stock deduction) */}
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                            onClick={() => setRecipeItem(item)}
+                            title="Edit recipe (stock used per serving)"
+                          >
+                            <ChefHat className="h-4 w-4" />
+                          </Button>
 
                           {/* Edit Item Dialog Trigger */}
                           <Button
