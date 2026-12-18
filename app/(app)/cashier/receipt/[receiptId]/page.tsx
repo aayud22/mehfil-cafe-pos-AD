@@ -8,6 +8,8 @@ import { ArrowLeft, AlertCircle, Receipt as ReceiptIcon, History } from 'lucide-
 import PrintReceiptButton from './PrintReceiptButton';
 import RefundButton from './RefundButton';
 import WhatsAppShareButton from './WhatsAppShareButton';
+import FeedbackQr from './FeedbackQr';
+import { headers } from 'next/headers';
 
 interface PageProps {
   params: Promise<{ receiptId: string }>;
@@ -40,6 +42,10 @@ export default async function ReceiptPage({ params }: PageProps) {
   ]);
 
   const bill: any = billRes.data;
+  const requestHeaders = await headers();
+  const host = requestHeaders.get('x-forwarded-host') || requestHeaders.get('host');
+  const proto = requestHeaders.get('x-forwarded-proto') || 'https';
+  const feedbackUrl = bill?.feedback_token && host ? `${proto}://${host}/feedback/${bill.feedback_token}` : null;
   const items: any[] = itemsRes.data || [];
   const payments: any[] = paymentsRes.data || [];
   const settings: any = settingsRes.data;
@@ -179,6 +185,7 @@ export default async function ReceiptPage({ params }: PageProps) {
     ...(gstin ? [`GSTIN: ${gstin}`] : []),
     '',
     'Thank you for visiting! 🙏',
+    ...(feedbackUrl ? [`Rate your visit: ${feedbackUrl}`] : []),
   ].join('\n');
 
   return (
@@ -410,6 +417,7 @@ export default async function ReceiptPage({ params }: PageProps) {
         <div className="pt-4 text-center text-xs text-muted-foreground print:text-black space-y-1">
           <p className="font-semibold">Thank you for visiting</p>
           <p className="text-[10px]">Please visit us again!</p>
+          {feedbackUrl && <FeedbackQr url={feedbackUrl} />}
         </div>
       </div>
     </div>
