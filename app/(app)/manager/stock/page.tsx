@@ -115,6 +115,13 @@ export default function StockInventoryPage() {
     setLoading(false);
   };
 
+  // Deep link from low-stock alerts: /manager/stock?low=1
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('low') === '1') {
+      setShowLowStockOnly(true);
+    }
+  }, []);
+
   useEffect(() => {
     loadData();
 
