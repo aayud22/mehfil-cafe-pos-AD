@@ -44,6 +44,7 @@ export interface MenuItem {
   name: string;
   price: number;
   is_available: boolean;
+  is_combo?: boolean;
   created_at: string;
   // Set on the ordering screen during a happy hour: the price before the discount
   regular_price?: number;
@@ -79,6 +80,8 @@ export interface Order {
   preparing_at?: string | null;
   ready_at?: string | null;
   served_at?: string | null;
+  held_at?: string | null;
+  held_by?: string | null;
   created_at: string;
   updated_at: string;
   table?: CafeTable;
@@ -456,6 +459,22 @@ export interface MenuTimeSlot {
   days: number[];
   category_ids: string[];
   discount_percent: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  description: string | null;
+  discount_type: 'percent' | 'flat';
+  discount_value: number;
+  min_bill: number;
+  max_discount: number | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  usage_limit: number | null;
+  used_count: number;
   is_active: boolean;
   created_at: string;
 }

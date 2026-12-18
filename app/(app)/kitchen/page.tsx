@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders';
+import { useComboContents } from '@/hooks/useComboContents';
 import { updateOrderStatusAction } from '@/app/actions/orders';
 import { formatTime } from '@/lib/format';
 import { playNewTicketBeep } from '@/lib/audio';
@@ -18,6 +19,7 @@ const KDS_SOUND_STORAGE_KEY = 'mehfil_kds_sound_enabled';
 
 export default function KitchenPage() {
   const { orders, subscriptionStatus } = useRealtimeOrders();
+  const combos = useComboContents();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const seenOrderIdsRef = useRef<Set<string> | null>(null);
@@ -79,7 +81,7 @@ export default function KitchenPage() {
   // Hide tickets with status 'served'. Sort by created_at ascending.
   const openKitchenOrders = useMemo(() => {
     return orders
-      .filter((o) => o.status === 'new' || o.status === 'preparing' || o.status === 'ready')
+      .filter((o) => !o.held_at && (o.status === 'new' || o.status === 'preparing' || o.status === 'ready'))
       .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
   }, [orders]);
 
@@ -306,6 +308,11 @@ export default function KitchenPage() {
                               <span className="font-semibold text-foreground block">
                                 {item.menu_item?.name || 'Item'}
                               </span>
+                              {combos[item.menu_item_id] && (
+                                <p className="text-xs font-semibold text-fuchsia-300 mt-0.5 whitespace-normal break-words">
+                                  Combo: {combos[item.menu_item_id]}
+                                </p>
+                              )}
                               {Array.isArray(item.modifiers) && item.modifiers.length > 0 && (
                                 <p className="text-xs font-bold text-primary/90 mt-0.5 whitespace-normal break-words">
                                   {item.modifiers.map((m) => m.option).join(' · ')}
