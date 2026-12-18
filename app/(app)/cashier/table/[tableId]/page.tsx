@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { MergeTablesButton } from '@/components/cashier/MergeTablesButton';
 import { createClient } from '@/lib/supabase/client';
 import {
   CafeTable,
@@ -516,6 +517,13 @@ export default function CashierTableBillPage({
           <p className="text-xs text-muted-foreground">
             Apply discounts, split payments, and print GST tax receipt
           </p>
+        </div>
+        <div className="ml-auto">
+          <MergeTablesButton
+            tableId={table.id}
+            tableLabel={table.label}
+            onMerged={() => loadTableAndOrders()}
+          />
         </div>
       </div>
 

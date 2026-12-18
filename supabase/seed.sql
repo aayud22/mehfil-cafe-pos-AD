@@ -11,6 +11,10 @@ INSERT INTO public.menu_categories (id, name, sort_order) VALUES
   ('55555555-5555-5555-5555-555555555555', 'Bakery & Desserts', 5)
 ON CONFLICT (id) DO NOTHING;
 
+-- Drinks go to the barista screen, food to the kitchen screen
+UPDATE public.menu_categories SET station = 'barista'
+WHERE id IN ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333');
+
 -- 2. Insert Menu Items (All rows contain exactly 5 columns matching schema)
 INSERT INTO public.menu_items (id, category_id, name, price, is_available) VALUES
   -- Hot Coffee (Category: 11111111-1111-1111-1111-111111111111)

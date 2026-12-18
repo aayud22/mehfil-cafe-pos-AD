@@ -7,6 +7,8 @@ import { MenuItem, MenuCategory, ModifierGroup, ModifierOption } from '@/types/d
 import { orderSchema, OrderInput } from '@/schemas/order';
 import { cacheGet, cacheSet, enqueueOrder, isNetworkError, newClientRef } from '@/lib/offline-queue';
 import { createOrderAction } from '@/app/actions/orders';
+import { useMenuRules, applyMenuRules } from '@/hooks/useMenuRules';
+import { MenuRulesBanner } from '@/components/orders/MenuRulesBanner';
 import { formatMoney } from '@/lib/format';
 import { ModifierDrawer } from '@/components/orders/ModifierDrawer';
 import { ItemNoteEditor } from '@/components/orders/ItemNoteEditor';
@@ -34,6 +36,7 @@ import {
   Truck,
   Loader2,
   User,
+  PauseCircle,
 } from 'lucide-react';
 
 interface CartItem {
@@ -54,6 +57,7 @@ export default function NewOffPremiseOrderPage() {
 
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const menuRules = useMenuRules();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [cart, setCart] = useState<Record<string, CartItem>>({});
   const [customerName, setCustomerName] = useState('');
@@ -168,11 +172,12 @@ export default function NewOffPremiseOrderPage() {
     0
   );
 
-  const handleSendOrder = async () => {
+  const handleSendOrder = async (hold = false) => {
     if (cartList.length === 0) return;
 
     const rawPayload: OrderInput = {
       client_ref: newClientRef(),
+      hold: hold || undefined,
       order_type: orderType,
       table_id: null,
       customer_name: customerName.trim() || null,
@@ -227,7 +232,9 @@ export default function NewOffPremiseOrderPage() {
         toast.error('Failed to dispatch order', { description: res.error });
       } else {
         toast.success(
-          orderType === 'takeaway'
+          hold
+            ? 'Order saved on hold. Send it to the kitchen when ready.'
+            : orderType === 'takeaway'
             ? 'Takeaway order sent to Kitchen!'
             : 'Delivery order sent to Kitchen!'
         );
@@ -241,10 +248,12 @@ export default function NewOffPremiseOrderPage() {
     }
   };
 
+  const menuNow = applyMenuRules(menuItems, menuRules);
+  const hiddenCategoryIds = new Set(menuRules?.hidden_category_ids || []);
   const filteredItems =
     selectedCategory === 'all'
-      ? menuItems
-      : menuItems.filter((item) => item.category_id === selectedCategory);
+      ? menuNow
+      : menuNow.filter((item) => item.category_id === selectedCategory);
 
   const CartPanel = (
     <div className="space-y-4">
@@ -355,7 +364,18 @@ export default function NewOffPremiseOrderPage() {
       </div>
 
       <Button
-        onClick={handleSendOrder}
+        type="button"
+        variant="outline"
+        onClick={() => handleSendOrder(true)}
+        disabled={isSubmitting || cartList.length === 0}
+        className="w-full h-10 text-sm font-semibold gap-2"
+      >
+        <PauseCircle className="h-4 w-4" />
+        <span>Save on Hold (don&apos;t send to kitchen yet)</span>
+      </Button>
+
+      <Button
+        onClick={() => handleSendOrder()}
         disabled={isSubmitting || cartList.length === 0}
         className="w-full h-11 text-base font-bold shadow-lg gap-2"
       >
@@ -412,6 +432,7 @@ export default function NewOffPremiseOrderPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-4">
+          <MenuRulesBanner rules={menuRules} />
           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
             <Button
               size="sm"
@@ -421,7 +442,7 @@ export default function NewOffPremiseOrderPage() {
             >
               All Items
             </Button>
-            {categories.map((cat) => (
+            {categories.filter((cat) => !hiddenCategoryIds.has(cat.id)).map((cat) => (
               <Button
                 key={cat.id}
                 size="sm"
@@ -453,6 +474,11 @@ export default function NewOffPremiseOrderPage() {
                     <h4 className="font-bold text-sm text-foreground">{item.name}</h4>
                     <div className="flex items-center gap-2 mt-0.5">
                       <p className="text-xs font-semibold text-primary">
+                        {item.regular_price && (
+                          <span className="mr-1 text-muted-foreground line-through font-normal">
+                            {formatMoney(item.regular_price)}
+                          </span>
+                        )}
                         {formatMoney(Number(item.price))}
                       </p>
                       {hasMods && (

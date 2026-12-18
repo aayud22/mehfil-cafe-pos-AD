@@ -6,9 +6,11 @@ import { createClient } from '@/lib/supabase/client';
 import { MenuItem, MenuCategory, CafeTable, Order, UserRole, OrderStatus, ModifierGroup, ModifierOption } from '@/types/database';
 import { orderSchema, OrderInput } from '@/schemas/order';
 import { cacheGet, cacheSet, enqueueOrder, isNetworkError, newClientRef } from '@/lib/offline-queue';
-import { createOrderAction, updateOrderStatusAction } from '@/app/actions/orders';
-import { transferTableAction, requestBillAction } from '@/app/actions/tables';
+import { createOrderAction, updateOrderStatusAction, setOrderHoldAction } from '@/app/actions/orders';
+import { transferTableAction, mergeTablesAction, requestBillAction } from '@/app/actions/tables';
 import { cancelOrder, voidOrderItem } from '@/app/actions/cancel';
+import { useMenuRules, applyMenuRules } from '@/hooks/useMenuRules';
+import { MenuRulesBanner } from '@/components/orders/MenuRulesBanner';
 import { formatMoney, formatTime } from '@/lib/format';
 import { getTableState, TABLE_STATE_META } from '@/lib/table-state';
 import { CancelReasonDialog } from '@/components/orders/CancelReasonDialog';
@@ -56,6 +58,8 @@ import {
   ArrowRightLeft,
   Receipt,
   Printer,
+  PauseCircle,
+  PlayCircle,
 } from 'lucide-react';
 
 interface CartItem {
@@ -80,6 +84,7 @@ export default function WaiterOrderPage({
   const [userRole, setUserRole] = useState<UserRole>('waiter');
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const menuRules = useMenuRules();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [cart, setCart] = useState<Record<string, CartItem>>({});
   const [orderNote, setOrderNote] = useState('');
@@ -89,6 +94,8 @@ export default function WaiterOrderPage({
   const [moveDrawerOpen, setMoveDrawerOpen] = useState(false);
   const [freeTables, setFreeTables] = useState<CafeTable[]>([]);
   const [confirmTransferTo, setConfirmTransferTo] = useState<CafeTable | null>(null);
+  const [occupiedTables, setOccupiedTables] = useState<CafeTable[]>([]);
+  const [transferMode, setTransferMode] = useState<'move' | 'merge'>('move');
   const [isTransferring, setIsTransferring] = useState(false);
   const [isRequestingBill, setIsRequestingBill] = useState(false);
   const [isAddingMore, setIsAddingMore] = useState(false);
@@ -313,18 +320,21 @@ export default function WaiterOrderPage({
     return false;
   };
 
+  const menuNow = applyMenuRules(menuItems, menuRules);
+  const hiddenCategoryIds = new Set(menuRules?.hidden_category_ids || []);
   const filteredItems =
     selectedCategory === 'all'
-      ? menuItems
-      : menuItems.filter((i) => i.category_id === selectedCategory);
+      ? menuNow
+      : menuNow.filter((i) => i.category_id === selectedCategory);
 
-  const handleSubmitOrder = async () => {
+  const handleSubmitOrder = async (hold = false) => {
     if (!table || cartList.length === 0) return;
 
     setIsSubmitting(true);
     try {
       const rawPayload = {
         client_ref: newClientRef(),
+        hold: hold || undefined,
         table_id: table.id,
         note: orderNote.trim() || undefined,
         items: cartList.map((item) => ({
@@ -374,7 +384,9 @@ export default function WaiterOrderPage({
         toast.error('Failed to dispatch order', { description: res.error });
       } else {
         toast.success(
-          existingOrders.length > 0
+          hold
+            ? `Round ${existingOrders.length + 1} saved on hold`
+            : existingOrders.length > 0
             ? `Round ${existingOrders.length + 1} sent to Kitchen!`
             : 'Order dispatched to Kitchen!'
         );
@@ -388,6 +400,18 @@ export default function WaiterOrderPage({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleToggleHold = async (orderId: string, hold: boolean) => {
+    const res = await setOrderHoldAction(orderId, hold);
+    if (res?.error) {
+      toast.error(hold ? 'Could not hold this round' : 'Could not send to kitchen', {
+        description: res.error,
+      });
+      return;
+    }
+    toast.success(hold ? 'Round put on hold' : 'Round sent to Kitchen!');
+    await loadData();
   };
 
   const handleMarkServed = async (orderId: string) => {
@@ -408,26 +432,30 @@ export default function WaiterOrderPage({
     const { data } = await supabase
       .from('cafe_tables')
       .select('*')
-      .eq('status', 'free')
       .neq('id', resolvedParams.tableId)
       .order('label', { ascending: true });
-    setFreeTables((data as CafeTable[]) || []);
+    const others = (data as CafeTable[]) || [];
+    setFreeTables(others.filter((t) => t.status === 'free'));
+    setOccupiedTables(others.filter((t) => t.status === 'occupied'));
     setMoveDrawerOpen(true);
   };
 
   const handleConfirmTransfer = async () => {
     if (!table || !confirmTransferTo) return;
     setIsTransferring(true);
-    const res = await transferTableAction({
-      from_table_id: table.id,
-      to_table_id: confirmTransferTo.id,
-    });
+    const payload = { from_table_id: table.id, to_table_id: confirmTransferTo.id };
+    const res =
+      transferMode === 'merge' ? await mergeTablesAction(payload) : await transferTableAction(payload);
     setIsTransferring(false);
     if (!res.ok) {
-      toast.error('Transfer failed', { description: res.error });
+      toast.error(transferMode === 'merge' ? 'Merge failed' : 'Transfer failed', { description: res.error });
       return;
     }
-    toast.success(`Moved Table ${table.label} to Table ${confirmTransferTo.label}`);
+    toast.success(
+      transferMode === 'merge'
+        ? `Merged Table ${table.label} into Table ${confirmTransferTo.label}. One bill now.`
+        : `Moved Table ${table.label} to Table ${confirmTransferTo.label}`
+    );
     setConfirmTransferTo(null);
     setMoveDrawerOpen(false);
     router.push(`/waiter/orders/${confirmTransferTo.id}`);
@@ -577,7 +605,18 @@ export default function WaiterOrderPage({
       </div>
 
       <Button
-        onClick={handleSubmitOrder}
+        type="button"
+        variant="outline"
+        onClick={() => handleSubmitOrder(true)}
+        disabled={isSubmitting || cartList.length === 0}
+        className="w-full h-10 text-sm font-semibold gap-2"
+      >
+        <PauseCircle className="h-4 w-4" />
+        <span>Save on Hold (don&apos;t send to kitchen yet)</span>
+      </Button>
+
+      <Button
+        onClick={() => handleSubmitOrder()}
         disabled={isSubmitting || cartList.length === 0}
         className="w-full h-11 text-base font-semibold shadow-lg gap-2"
       >
@@ -661,7 +700,7 @@ export default function WaiterOrderPage({
               className="h-11 gap-1.5 text-xs font-semibold"
             >
               <ArrowRightLeft className="h-4 w-4" />
-              <span>Move table</span>
+              <span>Move / Merge table</span>
             </Button>
             <Button
               variant={tableState === 'bill_requested' ? 'secondary' : 'outline'}
@@ -752,8 +791,36 @@ export default function WaiterOrderPage({
                           {formatTime(order.created_at)}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        {getOrderStatusBadge(order.status)}
+                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                        {order.held_at ? (
+                          <Badge className="text-xs bg-orange-500/20 text-orange-300 border border-orange-500/40">
+                            On Hold
+                          </Badge>
+                        ) : (
+                          getOrderStatusBadge(order.status)
+                        )}
+                        {order.held_at && (
+                          <Button
+                            size="sm"
+                            onClick={() => handleToggleHold(order.id, false)}
+                            className="h-7 px-2.5 text-xs gap-1 font-semibold"
+                          >
+                            <PlayCircle className="h-3.5 w-3.5" />
+                            <span>Send to Kitchen</span>
+                          </Button>
+                        )}
+                        {!order.held_at && order.status === 'new' && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleToggleHold(order.id, true)}
+                            className="h-7 px-2 text-xs gap-1 text-muted-foreground"
+                            title="Hold this round. The kitchen will not see it until you send it."
+                          >
+                            <PauseCircle className="h-3.5 w-3.5" />
+                            <span>Hold</span>
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="sm"
@@ -875,6 +942,7 @@ export default function WaiterOrderPage({
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Catalog Column */}
             <div className="space-y-4 lg:col-span-2">
+              <MenuRulesBanner rules={menuRules} />
               {/* Category Pills */}
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
                 <Button
@@ -885,7 +953,7 @@ export default function WaiterOrderPage({
                 >
                   All Items
                 </Button>
-                {categories.map((cat) => (
+                {categories.filter((cat) => !hiddenCategoryIds.has(cat.id)).map((cat) => (
                   <Button
                     key={cat.id}
                     variant={selectedCategory === cat.id ? 'default' : 'outline'}
@@ -917,6 +985,11 @@ export default function WaiterOrderPage({
                         </h4>
                         <div className="flex items-center gap-2 mt-0.5">
                           <p className="text-xs font-bold text-primary">
+                            {item.regular_price && (
+                              <span className="mr-1 text-muted-foreground line-through font-normal">
+                                {formatMoney(item.regular_price)}
+                              </span>
+                            )}
                             {formatMoney(item.price)}
                           </p>
                           {hasMods && (
@@ -1039,12 +1112,13 @@ export default function WaiterOrderPage({
       <Drawer open={moveDrawerOpen} onOpenChange={setMoveDrawerOpen}>
         <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle>Move Table {table.label}</DrawerTitle>
+            <DrawerTitle>Move or Merge Table {table.label}</DrawerTitle>
             <DrawerDescription>
-              Select a free table to transfer all active rounds and orders.
+              Move to a free table, or merge into a table that already has orders to make one bill.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="p-4">
+          <div className="p-4 space-y-5 max-h-[60vh] overflow-y-auto">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Move to a free table</p>
             {freeTables.length === 0 ? (
               <p className="text-center text-sm text-muted-foreground py-6">
                 No free tables available right now.
@@ -1055,13 +1129,42 @@ export default function WaiterOrderPage({
                   <Button
                     key={ft.id}
                     variant="outline"
-                    onClick={() => setConfirmTransferTo(ft)}
+                    onClick={() => {
+                      setTransferMode('move');
+                      setConfirmTransferTo(ft);
+                    }}
                     className="h-14 flex flex-col items-center justify-center gap-0.5 font-bold"
                   >
                     <span className="text-base">{ft.label}</span>
                     <span className="text-[11px] text-muted-foreground font-normal">
                       {ft.seats} Seats
                     </span>
+                  </Button>
+                ))}
+              </div>
+            )}
+
+            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground pt-2 border-t border-border">
+              Merge bill into an occupied table
+            </p>
+            {occupiedTables.length === 0 ? (
+              <p className="text-center text-sm text-muted-foreground py-3">
+                No other occupied tables right now.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {occupiedTables.map((ot) => (
+                  <Button
+                    key={ot.id}
+                    variant="outline"
+                    onClick={() => {
+                      setTransferMode('merge');
+                      setConfirmTransferTo(ot);
+                    }}
+                    className="h-14 flex flex-col items-center justify-center gap-0.5 font-bold border-amber-500/40"
+                  >
+                    <span className="text-base">{ot.label}</span>
+                    <span className="text-[11px] text-amber-400 font-normal">Merge bill</span>
                   </Button>
                 ))}
               </div>
@@ -1078,11 +1181,14 @@ export default function WaiterOrderPage({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Move Table {table.label} to Table {confirmTransferTo?.label}?
+              {transferMode === 'merge'
+                ? `Merge Table ${table.label} into Table ${confirmTransferTo?.label}?`
+                : `Move Table ${table.label} to Table ${confirmTransferTo?.label}?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              All active rounds and kitchen tickets will be moved to Table {confirmTransferTo?.label}.
-              Table {table.label} will become free.
+              {transferMode === 'merge'
+                ? `All rounds of Table ${table.label} will join Table ${confirmTransferTo?.label}, and both will be paid as one bill. Table ${table.label} will become free.`
+                : `All active rounds and kitchen tickets will be moved to Table ${confirmTransferTo?.label}. Table ${table.label} will become free.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -1092,7 +1198,9 @@ export default function WaiterOrderPage({
               disabled={isTransferring}
               className="font-bold"
             >
-              {isTransferring ? 'Moving...' : 'Confirm Move'}
+              {isTransferring
+                ? transferMode === 'merge' ? 'Merging...' : 'Moving...'
+                : transferMode === 'merge' ? 'Confirm Merge' : 'Confirm Move'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

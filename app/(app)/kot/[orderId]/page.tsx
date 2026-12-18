@@ -9,14 +9,15 @@ import { COMBO_SELECT, ComboRow, comboContentsMap } from '@/lib/combo';
 
 interface PageProps {
   params: Promise<{ orderId: string }>;
-  searchParams: Promise<{ auto?: string }>;
+  searchParams: Promise<{ auto?: string; station?: string }>;
 }
 
 /** Kitchen Order Ticket: no prices, big quantities, notes and add-ons, sized for 80mm thermal paper. */
 export default async function KotPage({ params, searchParams }: PageProps) {
   await requireRole(['kitchen', 'waiter', 'cashier', 'owner', 'manager']);
   const { orderId } = await params;
-  const { auto } = await searchParams;
+  const { auto, station: stationParam } = await searchParams;
+  const station = stationParam === 'kitchen' || stationParam === 'barista' ? stationParam : null;
   const supabase = await createClient();
 
   const { data: order } = await supabase
@@ -25,7 +26,7 @@ export default async function KotPage({ params, searchParams }: PageProps) {
       `id, status, order_type, token_number, customer_name, note, created_at, kot_print_count,
        table:cafe_tables(label),
        waiter:profiles(full_name),
-       order_items(id, quantity, note, modifiers, voided_at, menu_item_id, menu_item:menu_items(name))`
+       order_items(id, quantity, note, modifiers, voided_at, station, menu_item_id, menu_item:menu_items(name))`
     )
     .eq('id', orderId)
     .single();
@@ -43,7 +44,9 @@ export default async function KotPage({ params, searchParams }: PageProps) {
   }
 
   const o: any = order;
-  const items = (o.order_items || []).filter((i: any) => !i.voided_at);
+  const items = (o.order_items || []).filter(
+    (i: any) => !i.voided_at && (!station || (i.station || 'kitchen') === station)
+  );
   const waiter = Array.isArray(o.waiter) ? o.waiter[0] : o.waiter;
   const totalQty = items.reduce((s: number, i: any) => s + Number(i.quantity), 0);
 
@@ -58,7 +61,9 @@ export default async function KotPage({ params, searchParams }: PageProps) {
         className="rounded-xl border border-border bg-white p-4 font-mono text-black shadow-sm print:w-[74mm] print:rounded-none print:border-0 print:p-0 print:shadow-none"
       >
         <div className="border-b-2 border-dashed border-black pb-2 text-center">
-          <p className="text-xs font-bold tracking-[0.3em]">KITCHEN ORDER</p>
+          <p className="text-xs font-bold tracking-[0.3em]">
+            {station === 'barista' ? 'BARISTA ORDER' : 'KITCHEN ORDER'}
+          </p>
           <p className="mt-1 text-2xl font-black">{getOrderDisplayLabel(o)}</p>
           {o.order_type && o.order_type !== 'dine_in' && (
             <p className="text-sm font-bold uppercase">{o.order_type === 'takeaway' ? 'Takeaway / Parcel' : 'Delivery'}</p>
