@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ArrowLeft, AlertCircle, Receipt as ReceiptIcon, History } from 'lucide-react';
 import PrintReceiptButton from './PrintReceiptButton';
+import RefundButton from './RefundButton';
 
 interface PageProps {
   params: Promise<{ receiptId: string }>;
 }
 
 export default async function ReceiptPage({ params }: PageProps) {
-  await requireRole(['cashier', 'owner', 'manager']);
+  const { role } = await requireRole(['cashier', 'owner', 'manager']);
 
   const { receiptId } = await params;
   const supabase = await createClient();
@@ -41,6 +42,13 @@ export default async function ReceiptPage({ params }: PageProps) {
   const items: any[] = itemsRes.data || [];
   const payments: any[] = paymentsRes.data || [];
   const settings: any = settingsRes.data;
+
+  const { data: refundRows } = await supabase
+    .from('refunds')
+    .select('id, amount, mode, reason, created_at')
+    .eq('bill_id', receiptId)
+    .order('created_at', { ascending: true });
+  const refunds: any[] = refundRows || [];
 
   if (!bill) {
     return (
@@ -151,7 +159,7 @@ export default async function ReceiptPage({ params }: PageProps) {
   return (
     <div className="flex flex-col items-center justify-center py-6 px-4 print:p-0 print:m-0 print:bg-white">
       {/* Top Action Bar (hidden when printed) */}
-      <div className="w-full max-w-sm mb-4 flex items-center justify-between print:hidden gap-2">
+      <div className="w-full max-w-sm mb-4 flex flex-wrap items-center justify-between print:hidden gap-2">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" asChild className="h-11 text-xs border-border px-3">
             <Link href="/cashier">
@@ -166,7 +174,15 @@ export default async function ReceiptPage({ params }: PageProps) {
             </Link>
           </Button>
         </div>
-        <PrintReceiptButton />
+        <div className="flex items-center gap-2">
+          {(role === 'owner' || role === 'manager') && bill && (
+            <RefundButton
+              billId={receiptId}
+              remaining={Math.max(0, Number(bill.total || 0) - Number(bill.refunded_amount || 0))}
+            />
+          )}
+          <PrintReceiptButton />
+        </div>
       </div>
 
       {/* Thermal Receipt Card */}
@@ -303,6 +319,25 @@ export default async function ReceiptPage({ params }: PageProps) {
                 <span>{formatMoney(Number(p.amount))}</span>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Refunds */}
+        {refunds.length > 0 && (
+          <div className="border-t border-dashed border-border pt-3 text-xs space-y-1 print:border-black">
+            <p className="font-bold text-destructive print:text-black">REFUNDED</p>
+            {refunds.map((r) => (
+              <div key={r.id} className="flex justify-between gap-2">
+                <span className="text-muted-foreground print:text-black">
+                  {formatDateTime(r.created_at)} · {formatModeLabel(r.mode)} · {r.reason}
+                </span>
+                <span className="shrink-0">-{formatMoney(Number(r.amount))}</span>
+              </div>
+            ))}
+            <div className="flex justify-between font-semibold">
+              <span>Net paid</span>
+              <span>{formatMoney(total - refunds.reduce((s, r) => s + Number(r.amount), 0))}</span>
+            </div>
           </div>
         )}
 

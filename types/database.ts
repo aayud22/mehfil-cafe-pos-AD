@@ -125,6 +125,7 @@ export interface DashboardStats {
   today_sales: number;
   gst_collected_today?: number;
   discounts_today?: number;
+  refunds_today?: number;
   net_sales_today?: number;
   today_expenses: number;
   today_profit: number;
@@ -180,6 +181,17 @@ export interface Bill {
   tax_amount: number;
   round_off: number;
   total: number;
+  created_by: string | null;
+  created_at: string;
+  refunded_amount?: number;
+}
+
+export interface Refund {
+  id: string;
+  bill_id: string;
+  amount: number;
+  mode: 'cash' | 'upi' | 'card';
+  reason: string;
   created_by: string | null;
   created_at: string;
 }
