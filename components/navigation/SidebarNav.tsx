@@ -20,6 +20,7 @@ import {
   ChefHat,
   Receipt,
   History,
+  Award,
 } from 'lucide-react';
 
 interface SidebarNavProps {
@@ -147,6 +148,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <Receipt
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-emerald-500 scale-105' : 'text-emerald-500/70'
+            }`}
+          />
+        );
+      case 'bestsellers':
+        return (
+          <Award
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-yellow-400 scale-105' : 'text-yellow-400/70'
             }`}
           />
         );

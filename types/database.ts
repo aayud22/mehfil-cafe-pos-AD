@@ -328,3 +328,24 @@ export interface MonthlyBusinessReport {
   vendor_dues_pending: number;
   daily_breakdown: MonthlyDailyBreakdown[];
 }
+
+export interface ItemSalesRow {
+  menu_item_id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  revenue: number;
+  orders: number;
+  revenue_share_pct: number | null;
+}
+
+export interface ItemSalesReport {
+  from: string;
+  to: string;
+  days: number;
+  total_quantity: number;
+  total_revenue: number;
+  items: ItemSalesRow[];
+  categories: Array<{ category: string; quantity: number; revenue: number }>;
+  not_sold: Array<{ menu_item_id: string; name: string; category: string; is_available: boolean }>;
+}
