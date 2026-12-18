@@ -80,6 +80,8 @@ export interface Order {
   preparing_at?: string | null;
   ready_at?: string | null;
   served_at?: string | null;
+  held_at?: string | null;
+  held_by?: string | null;
   created_at: string;
   updated_at: string;
   table?: CafeTable;

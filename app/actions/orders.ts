@@ -30,10 +30,32 @@ export async function createOrderAction(input: OrderInput) {
     return { error: error.message }
   }
 
+  if (parsed.data.hold) {
+    const { error: holdError } = await supabase.rpc("set_order_hold", {
+      p_order_id: String(orderId),
+      p_hold: true,
+    })
+    if (holdError) {
+      return { error: `Order was sent to the kitchen, but could not be held: ${holdError.message}` }
+    }
+  }
+
   revalidatePath("/kitchen")
   revalidatePath("/waiter")
   revalidatePath("/cashier")
   return { success: true, orderId: String(orderId) }
+}
+
+export async function setOrderHoldAction(orderId: string, hold: boolean) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("set_order_hold", { p_order_id: orderId, p_hold: hold })
+  if (error) {
+    return { error: error.message }
+  }
+  revalidatePath("/kitchen")
+  revalidatePath("/cashier")
+  revalidatePath("/waiter")
+  return { success: true }
 }
 
 export async function updateOrderStatusAction(

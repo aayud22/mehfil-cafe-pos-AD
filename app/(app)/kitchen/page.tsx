@@ -105,7 +105,7 @@ export default function KitchenPage() {
   // still have that station's items to make. Sort by created_at ascending.
   const openKitchenOrders = useMemo(() => {
     return orders
-      .filter((o) => o.status === 'new' || o.status === 'preparing' || o.status === 'ready')
+      .filter((o) => !o.held_at && (o.status === 'new' || o.status === 'preparing' || o.status === 'ready'))
       .filter(
         (o) =>
           stationView === 'all' ||
