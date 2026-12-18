@@ -361,6 +361,8 @@ export interface ItemSalesReport {
   items: ItemSalesRow[];
   categories: Array<{ category: string; quantity: number; revenue: number }>;
   not_sold: Array<{ menu_item_id: string; name: string; category: string; is_available: boolean }>;
+}
+
 export interface KitchenPerformanceReport {
   month: string;
   target_minutes: number;
