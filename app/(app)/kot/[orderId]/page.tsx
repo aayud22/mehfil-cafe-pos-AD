@@ -5,6 +5,7 @@ import { getOrderDisplayLabel } from '@/lib/order-label';
 import { Card } from '@/components/ui/card';
 import { AlertCircle } from 'lucide-react';
 import KotPrintControls from './KotPrintControls';
+import { COMBO_SELECT, ComboRow, comboContentsMap } from '@/lib/combo';
 
 interface PageProps {
   params: Promise<{ orderId: string }>;
@@ -24,10 +25,13 @@ export default async function KotPage({ params, searchParams }: PageProps) {
       `id, status, order_type, token_number, customer_name, note, created_at, kot_print_count,
        table:cafe_tables(label),
        waiter:profiles(full_name),
-       order_items(id, quantity, note, modifiers, voided_at, menu_item:menu_items(name))`
+       order_items(id, quantity, note, modifiers, voided_at, menu_item_id, menu_item:menu_items(name))`
     )
     .eq('id', orderId)
     .single();
+
+  const { data: comboRows } = await supabase.from('menu_item_combo_items').select(COMBO_SELECT);
+  const combos = comboContentsMap((comboRows as unknown as ComboRow[]) || []);
 
   if (!order) {
     return (
@@ -96,6 +100,7 @@ export default async function KotPage({ params, searchParams }: PageProps) {
                 <span className="w-8 shrink-0 text-lg font-black">{i.quantity}x</span>
                 <div className="min-w-0 flex-1">
                   <p className="text-base font-bold leading-tight">{menu?.name || 'Item'}</p>
+                  {combos[i.menu_item_id] && <p className="text-xs font-bold">= {combos[i.menu_item_id]}</p>}
                   {mods.length > 0 && (
                     <p className="text-xs">+ {mods.map((m: any) => m.option).join(', ')}</p>
                   )}
