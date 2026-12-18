@@ -32,6 +32,11 @@ function mapFriendlyPayError(msg: string): string {
   if (lower.includes("nothing to bill")) {
     return "No served, unbilled items found to settle."
   }
+  if (lower.includes("enough points")) return "Customer does not have enough points."
+  if (lower.includes("minimum points")) return "Points are below the minimum needed to redeem."
+  if (lower.includes("redeem limit")) return "Too many points for this bill. Reduce the points to redeem."
+  if (lower.includes("combined with another discount")) return "Points cannot be combined with another discount."
+  if (lower.includes("loyalty program is turned off")) return "Loyalty points are turned off in Settings."
   if (lower.includes("not allowed")) {
     return "You do not have permission to settle bills."
   }
@@ -58,6 +63,8 @@ export async function payTable(input: PayTableInput): Promise<PayTableResult> {
       p_discount_type: parsed.data.discount_type,
       p_discount_value: parsed.data.discount_value,
       p_discount_reason: parsed.data.discount_reason ?? null,
+      p_customer_id: parsed.data.customer_id ?? null,
+      p_redeem_points: parsed.data.redeem_points ?? 0,
     })
 
     if (error) {
