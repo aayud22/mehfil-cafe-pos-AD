@@ -12,6 +12,7 @@ import { SidebarNav } from '@/components/navigation/SidebarNav';
 import { MobileBottomNav } from '@/components/navigation/MobileBottomNav';
 import { LanguageToggle } from '@/components/navigation/LanguageToggle';
 import { WaiterNotificationListener } from '@/components/notifications/WaiterNotificationListener';
+import { OfflineSync } from '@/components/offline/OfflineSync';
 import {
   Coffee,
   LogOut,
@@ -221,6 +222,9 @@ export default async function AppLayout({
 
       {/* Realtime Order-Ready Chime & Toast Notification for Waiters */}
       <WaiterNotificationListener role={role} />
+
+      {/* Offline banner + automatic sending of orders saved offline */}
+      <OfflineSync />
     </div>
   );
 }
