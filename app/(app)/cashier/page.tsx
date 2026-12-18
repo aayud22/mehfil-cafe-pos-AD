@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { CafeTable, Order } from '@/types/database';
@@ -12,7 +13,30 @@ import { QrOrderRequests } from '@/components/qr/QrOrderRequests';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Receipt, CheckCircle, Clock, ArrowRight, ChefHat, Layers, ShoppingBag, Truck } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Receipt, CheckCircle, Clock, ArrowRight, ChefHat, Layers, ShoppingBag, Truck, Search, X } from 'lucide-react';
+
+type QuickFilter = 'all' | 'bill_requested' | 'ready' | 'dine_in' | 'takeaway' | 'delivery';
+
+const FILTERS: { key: QuickFilter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'bill_requested', label: 'Bill asked' },
+  { key: 'ready', label: 'Ready to bill' },
+  { key: 'dine_in', label: 'Dine-in' },
+  { key: 'takeaway', label: 'Takeaway' },
+  { key: 'delivery', label: 'Delivery' },
+];
+
+const norm = (v: unknown) => String(v ?? '').toLowerCase();
+
+// Text a cashier might type to find this order: token, customer, note, items
+function orderSearchText(o: Order): string {
+  const items = (o.order_items || [])
+    .filter((i) => !i.voided_at)
+    .map((i) => i.menu_item?.name || '')
+    .join(' ');
+  return norm([getOrderDisplayLabel(o), o.token_number, o.customer_name, o.note, items].join(' '));
+}
 
 interface TableBillingData {
   table: CafeTable;
@@ -25,8 +49,26 @@ export default function CashierPage() {
   const [tableData, setTableData] = useState<TableBillingData[]>([]);
   const [offPremiseOrders, setOffPremiseOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const { t } = useLanguage();
+  const router = useRouter();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<QuickFilter>('all');
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // Press "/" anywhere on the page to jump to the search box
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      if (e.key === '/' && !typing) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     async function loadOccupiedTables() {
@@ -125,6 +167,57 @@ export default function CashierPage() {
     };
   }, [supabase]);
 
+  const q = norm(query).trim();
+  const terms = q.split(/\s+/).filter(Boolean);
+  const matches = (text: string) => terms.every((term) => text.includes(term));
+
+  const visibleTables = tableData.filter(({ table, orders, hasActiveKitchenOrders }) => {
+    if (filter === 'takeaway' || filter === 'delivery') return false;
+    if (filter === 'bill_requested' && !table.bill_requested_at) return false;
+    if (filter === 'ready' && hasActiveKitchenOrders) return false;
+    if (!terms.length) return true;
+    const text = norm(`table ${table.label} t${table.label}`) + ' ' + orders.map(orderSearchText).join(' ');
+    return matches(text);
+  });
+
+  const visibleOffPremise = offPremiseOrders.filter((o) => {
+    if (filter === 'dine_in' || filter === 'bill_requested') return false;
+    if (filter === 'takeaway' && o.order_type !== 'takeaway') return false;
+    if (filter === 'delivery' && o.order_type !== 'delivery') return false;
+    if (filter === 'ready' && o.status !== 'served') return false;
+    if (!terms.length) return true;
+    return matches(norm(o.order_type) + ' ' + orderSearchText(o));
+  });
+
+  const isFiltering = terms.length > 0 || filter !== 'all';
+  const totalVisible = visibleTables.length + visibleOffPremise.length;
+
+  // Enter opens the first match
+  const openFirstMatch = () => {
+    if (visibleTables[0]) router.push(`/cashier/table/${visibleTables[0].table.id}`);
+    else if (visibleOffPremise[0]) router.push(`/cashier/order/${visibleOffPremise[0].id}`);
+  };
+
+  const countFor = (key: QuickFilter) => {
+    switch (key) {
+      case 'all':
+        return tableData.length + offPremiseOrders.length;
+      case 'bill_requested':
+        return tableData.filter((d) => d.table.bill_requested_at).length;
+      case 'ready':
+        return (
+          tableData.filter((d) => !d.hasActiveKitchenOrders).length +
+          offPremiseOrders.filter((o) => o.status === 'served').length
+        );
+      case 'dine_in':
+        return tableData.length;
+      case 'takeaway':
+        return offPremiseOrders.filter((o) => o.order_type === 'takeaway').length;
+      case 'delivery':
+        return offPremiseOrders.filter((o) => o.order_type === 'delivery').length;
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="border-b border-border pb-4">
@@ -136,6 +229,53 @@ export default function CashierPage() {
         </p>
       </div>
 
+      {!loading && (tableData.length > 0 || offPremiseOrders.length > 0) && (
+        <div className="space-y-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              ref={searchRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') openFirstMatch();
+                if (e.key === 'Escape') setQuery('');
+              }}
+              placeholder="Search table, token, customer or item…  (press / to search, Enter to open)"
+              className="h-11 pl-9 pr-9 text-base"
+              aria-label="Quick search"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  searchRef.current?.focus();
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                aria-label="Clear search"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {FILTERS.map((f) => (
+              <Button
+                key={f.key}
+                type="button"
+                size="sm"
+                variant={filter === f.key ? 'default' : 'outline'}
+                onClick={() => setFilter(f.key)}
+                className="h-8 rounded-full"
+              >
+                {f.label}
+                <span className="ml-1.5 text-xs opacity-70">{countFor(f.key)}</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
       <QrOrderRequests />
 
       {loading ? (
@@ -150,11 +290,27 @@ export default function CashierPage() {
             {t('cashier_settled_desc')}
           </p>
         </Card>
+      ) : isFiltering && totalVisible === 0 ? (
+        <Card className="flex flex-col items-center justify-center border-dashed py-12 text-center">
+          <Search className="h-10 w-10 text-muted-foreground" />
+          <p className="mt-3 text-sm text-muted-foreground">Nothing matches your search.</p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-3"
+            onClick={() => {
+              setQuery('');
+              setFilter('all');
+            }}
+          >
+            Clear search
+          </Button>
+        </Card>
       ) : (
         <div className="space-y-8">
-          {tableData.length > 0 && (
+          {visibleTables.length > 0 && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {tableData.map(({ table, orders, grandTotal, hasActiveKitchenOrders }) => {
+          {visibleTables.map(({ table, orders, grandTotal, hasActiveKitchenOrders }) => {
             const tableState = getTableState(table, orders);
             const stateMeta = TABLE_STATE_META[tableState];
 
@@ -256,14 +412,14 @@ export default function CashierPage() {
           )}
 
           {/* Takeaway & Delivery Orders Section */}
-          {offPremiseOrders.length > 0 && (
+          {visibleOffPremise.length > 0 && (
             <div className="space-y-4">
               <h2 className="text-lg font-extrabold text-foreground flex items-center gap-2">
                 <ShoppingBag className="h-5 w-5 text-primary" />
-                <span>Takeaway &amp; Delivery ({offPremiseOrders.length})</span>
+                <span>Takeaway &amp; Delivery ({visibleOffPremise.length})</span>
               </h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {offPremiseOrders.map((ord) => {
+                {visibleOffPremise.map((ord) => {
                   const activeItems = (ord.order_items || []).filter((i) => !i.voided_at);
                   const sub = activeItems.reduce((s, i) => s + Number(i.unit_price) * i.quantity, 0);
                   const total = sub + Math.round(sub * 0.025) * 2;
