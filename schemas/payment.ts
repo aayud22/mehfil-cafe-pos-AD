@@ -40,6 +40,8 @@ export const payTableSchema = z
     customer_id: z.string().uuid("Invalid customer").nullable().optional(),
     redeem_points: z.coerce.number().int("Points must be a whole number").min(0).default(0),
     coupon_code: z.string().trim().max(20).nullable().optional(),
+    use_cashback: z.coerce.number().min(0).default(0),
+    stamp_card_id: z.string().uuid().nullable().optional(),
   })
   .refine((data) => Boolean(data.table_id || data.order_id), {
     message: "Table or order is required",
@@ -59,6 +61,21 @@ export const payTableSchema = z
   .refine((data) => !data.redeem_points || data.discount_type === "none", {
     message: "Points cannot be combined with another discount",
     path: ["redeem_points"],
+  })
+  .refine(
+    (data) =>
+      [
+        data.discount_type !== "none",
+        Boolean(data.coupon_code),
+        data.redeem_points > 0,
+        data.use_cashback > 0,
+        Boolean(data.stamp_card_id),
+      ].filter(Boolean).length <= 1,
+    { message: "Only one discount can be used on a bill", path: ["discount_type"] }
+  )
+  .refine((data) => (!data.use_cashback && !data.stamp_card_id) || Boolean(data.customer_id), {
+    message: "Select a customer to use cashback or a free item",
+    path: ["customer_id"],
   })
   .refine((data) => !data.coupon_code || (data.discount_type === "none" && !data.redeem_points), {
     message: "A coupon cannot be combined with another discount or points",
