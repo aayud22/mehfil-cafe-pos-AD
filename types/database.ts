@@ -63,6 +63,7 @@ export interface CafeTable {
   seats: number;
   status: TableStatus;
   bill_requested_at?: string | null;
+  qr_token?: string | null;
 }
 
 export type OrderStatus = 'new' | 'preparing' | 'ready' | 'served' | 'billed' | 'cancelled';
@@ -184,6 +185,7 @@ export interface AppSettings {
   loyalty_max_redeem_percent?: number;
   cashback_percent?: number;
   cashback_min_bill?: number;
+  qr_ordering_enabled?: boolean;
 }
 
 export interface Customer {
@@ -456,6 +458,27 @@ export interface Reservation {
   notes: string | null;
   created_at: string;
   table?: Pick<CafeTable, 'id' | 'label' | 'seats'> | null;
+}
+
+export interface QrOrderRequestItem {
+  menu_item_id: string;
+  quantity: number;
+  note: string | null;
+  modifier_option_ids: string[];
+}
+
+export interface QrOrderRequest {
+  id: string;
+  table_id: string;
+  items: QrOrderRequestItem[];
+  note: string | null;
+  customer_name: string | null;
+  estimated_total: number;
+  status: 'pending' | 'accepted' | 'rejected';
+  reject_reason: string | null;
+  order_id: string | null;
+  created_at: string;
+  table?: { label: string } | null;
 }
 
 export interface MenuTimeSlot {
