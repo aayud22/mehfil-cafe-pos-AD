@@ -8,7 +8,7 @@ import { useLanguage } from '@/components/providers/LanguageProvider';
 import { formatMoney, formatTime } from '@/lib/format';
 import { getOrderDisplayLabel } from '@/lib/order-label';
 import { getTableState, TABLE_STATE_META } from '@/lib/table-state';
-import { updateOrderStatusAction } from '@/app/actions/orders';
+import { updateOrderStatusAction, setOrderHoldAction } from '@/app/actions/orders';
 import { cancelOrder } from '@/app/actions/cancel';
 import { CancelReasonDialog } from '@/components/orders/CancelReasonDialog';
 import { toast } from 'sonner';
@@ -29,6 +29,7 @@ import {
   Clock,
   Ban,
   User,
+  PlayCircle,
 } from 'lucide-react';
 
 interface UpcomingReservation {
@@ -112,6 +113,16 @@ export default function WaiterFloorPage() {
       supabase.removeChannel(channel);
     };
   }, [supabase, loadData]);
+
+  const handleReleaseHold = async (orderId: string) => {
+    const res = await setOrderHoldAction(orderId, false);
+    if (res?.error) {
+      toast.error('Could not send to kitchen', { description: res.error });
+    } else {
+      toast.success('Sent to Kitchen!');
+      loadData();
+    }
+  };
 
   const handleMarkServed = async (orderId: string) => {
     const res = await updateOrderStatusAction(orderId, 'served');
@@ -316,6 +327,11 @@ export default function WaiterFloorPage() {
                         )}
                       </div>
                       <div className="flex items-center gap-2">
+                        {order.held_at ? (
+                          <Badge className="text-[10px] uppercase font-bold bg-orange-500/20 text-orange-300 border border-orange-500/40">
+                            On Hold
+                          </Badge>
+                        ) : (
                         <Badge
                           variant={
                             order.status === 'ready'
@@ -328,6 +344,17 @@ export default function WaiterFloorPage() {
                         >
                           {order.status}
                         </Badge>
+                        )}
+                        {order.held_at && (
+                          <Button
+                            size="sm"
+                            onClick={() => handleReleaseHold(order.id)}
+                            className="h-8 px-2.5 text-xs gap-1 font-semibold"
+                          >
+                            <PlayCircle className="h-3.5 w-3.5" />
+                            <span>Send to Kitchen</span>
+                          </Button>
+                        )}
                         {order.status === 'new' && (
                           <Button
                             variant="ghost"

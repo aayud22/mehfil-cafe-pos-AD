@@ -34,6 +34,7 @@ import {
   Truck,
   Loader2,
   User,
+  PauseCircle,
 } from 'lucide-react';
 
 interface CartItem {
@@ -168,11 +169,12 @@ export default function NewOffPremiseOrderPage() {
     0
   );
 
-  const handleSendOrder = async () => {
+  const handleSendOrder = async (hold = false) => {
     if (cartList.length === 0) return;
 
     const rawPayload: OrderInput = {
       client_ref: newClientRef(),
+      hold: hold || undefined,
       order_type: orderType,
       table_id: null,
       customer_name: customerName.trim() || null,
@@ -227,7 +229,9 @@ export default function NewOffPremiseOrderPage() {
         toast.error('Failed to dispatch order', { description: res.error });
       } else {
         toast.success(
-          orderType === 'takeaway'
+          hold
+            ? 'Order saved on hold. Send it to the kitchen when ready.'
+            : orderType === 'takeaway'
             ? 'Takeaway order sent to Kitchen!'
             : 'Delivery order sent to Kitchen!'
         );
@@ -355,7 +359,18 @@ export default function NewOffPremiseOrderPage() {
       </div>
 
       <Button
-        onClick={handleSendOrder}
+        type="button"
+        variant="outline"
+        onClick={() => handleSendOrder(true)}
+        disabled={isSubmitting || cartList.length === 0}
+        className="w-full h-10 text-sm font-semibold gap-2"
+      >
+        <PauseCircle className="h-4 w-4" />
+        <span>Save on Hold (don&apos;t send to kitchen yet)</span>
+      </Button>
+
+      <Button
+        onClick={() => handleSendOrder()}
         disabled={isSubmitting || cartList.length === 0}
         className="w-full h-11 text-base font-bold shadow-lg gap-2"
       >

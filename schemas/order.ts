@@ -24,6 +24,8 @@ export const orderSchema = z
       .min(1, "At least one item must be added to the order"),
     // Device-made id so a retried (offline) order is never created twice
     client_ref: z.string().uuid().optional(),
+    // Save the order without sending it to the kitchen yet
+    hold: z.boolean().optional(),
   })
   .refine((data) => data.order_type !== "dine_in" || Boolean(data.table_id), {
     message: "Please select a table for dine-in orders",
