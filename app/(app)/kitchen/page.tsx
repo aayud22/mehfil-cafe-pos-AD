@@ -3,25 +3,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders';
 import { useComboContents } from '@/hooks/useComboContents';
-import { updateOrderStatusAction } from '@/app/actions/orders';
+import { updateOrderStatusAction, markStationReadyAction } from '@/app/actions/orders';
 import { formatTime } from '@/lib/format';
 import { playNewTicketBeep } from '@/lib/audio';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ChefHat, Clock, CheckCircle2, Flame, Utensils, Loader2, Volume2, VolumeX, Printer } from 'lucide-react';
-import { OrderStatus } from '@/types/database';
+import { ChefHat, Clock, CheckCircle2, Flame, Utensils, Loader2, Volume2, VolumeX, Printer, Coffee, LayoutGrid } from 'lucide-react';
+import { KitchenStation, Order, OrderItem, OrderStatus } from '@/types/database';
 import { getOrderDisplayLabel } from '@/lib/order-label';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { toast } from 'sonner';
 
 const KDS_SOUND_STORAGE_KEY = 'mehfil_kds_sound_enabled';
+const KDS_STATION_STORAGE_KEY = 'mehfil_kds_station';
+
+type StationView = 'all' | KitchenStation;
+
+const STATION_LABEL: Record<KitchenStation, string> = { kitchen: 'Kitchen', barista: 'Barista' };
 
 export default function KitchenPage() {
   const { orders, subscriptionStatus } = useRealtimeOrders();
   const combos = useComboContents();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [stationView, setStationView] = useState<StationView>('all');
   const seenOrderIdsRef = useRef<Set<string> | null>(null);
   const { t } = useLanguage();
 
@@ -30,6 +36,10 @@ export default function KitchenPage() {
       const saved = window.localStorage.getItem(KDS_SOUND_STORAGE_KEY);
       if (saved === 'false') {
         setSoundEnabled(false);
+      }
+      const savedStation = window.localStorage.getItem(KDS_STATION_STORAGE_KEY);
+      if (savedStation === 'kitchen' || savedStation === 'barista') {
+        setStationView(savedStation);
       }
     } catch {
       // Ignore storage access errors
@@ -78,12 +88,49 @@ export default function KitchenPage() {
     return map;
   }, [orders]);
 
-  // Hide tickets with status 'served'. Sort by created_at ascending.
+  const changeStationView = (next: StationView) => {
+    setStationView(next);
+    try {
+      window.localStorage.setItem(KDS_STATION_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage access errors
+    }
+  };
+
+  // Items this screen should show for an order
+  const visibleItems = (order: Order): OrderItem[] =>
+    (order.order_items || []).filter(
+      (item) => !item.voided_at && (stationView === 'all' || (item.station || 'kitchen') === stationView)
+    );
+
+  // Hide tickets with status 'served'. On a station screen, show only orders that
+  // still have that station's items to make. Sort by created_at ascending.
   const openKitchenOrders = useMemo(() => {
     return orders
       .filter((o) => !o.held_at && (o.status === 'new' || o.status === 'preparing' || o.status === 'ready'))
+      .filter(
+        (o) =>
+          stationView === 'all' ||
+          (o.order_items || []).some(
+            (i) => !i.voided_at && (i.station || 'kitchen') === stationView && !i.ready_at
+          )
+      )
       .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-  }, [orders]);
+  }, [orders, stationView]);
+
+  const handleStationReady = async (orderId: string, station: KitchenStation) => {
+    setUpdatingId(orderId);
+    try {
+      const res = await markStationReadyAction(orderId, station);
+      if (res?.error) {
+        toast.error('Could not mark items ready', { description: res.error });
+      }
+    } catch {
+      toast.error('Error marking items ready.');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   // Update browser tab title with open ticket count
   useEffect(() => {
@@ -169,8 +216,29 @@ export default function KitchenPage() {
           </div>
         </div>
 
-        {/* Sound Toggle & Realtime Subscription Status Indicator */}
-        <div className="flex items-center gap-3">
+        {/* Station, Sound Toggle & Realtime Subscription Status Indicator */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex rounded-lg border border-border p-0.5" role="group" aria-label="Station">
+            {(['all', 'kitchen', 'barista'] as StationView[]).map((s) => (
+              <Button
+                key={s}
+                type="button"
+                size="sm"
+                variant={stationView === s ? 'default' : 'ghost'}
+                onClick={() => changeStationView(s)}
+                className="h-10 gap-1.5 px-3 text-xs font-bold"
+              >
+                {s === 'all' ? (
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                ) : s === 'barista' ? (
+                  <Coffee className="h-3.5 w-3.5" />
+                ) : (
+                  <ChefHat className="h-3.5 w-3.5" />
+                )}
+                <span>{s === 'all' ? 'All' : STATION_LABEL[s]}</span>
+              </Button>
+            ))}
+          </div>
           <Button
             type="button"
             variant={soundEnabled ? 'secondary' : 'outline'}
@@ -277,7 +345,12 @@ export default function KitchenPage() {
                       size="sm"
                       variant="outline"
                       className="ml-auto h-7 gap-1 px-2 text-[11px]"
-                      onClick={() => window.open(`/kot/${order.id}?auto=1`, '_blank')}
+                      onClick={() =>
+                        window.open(
+                          `/kot/${order.id}?auto=1${stationView === 'all' ? '' : `&station=${stationView}`}`,
+                          '_blank'
+                        )
+                      }
                       title="Print Kitchen Order Ticket"
                     >
                       <Printer className="h-3.5 w-3.5" /> KOT
@@ -293,9 +366,7 @@ export default function KitchenPage() {
 
                   {/* Items list (excluding voided items) */}
                   <div className="mt-4 space-y-2.5">
-                    {order.order_items
-                      ?.filter((item) => !item.voided_at)
-                      .map((item) => (
+                    {visibleItems(order).map((item) => (
                         <div
                           key={item.id}
                           className="text-sm py-1.5 border-b border-border/40 last:border-none"
@@ -305,8 +376,23 @@ export default function KitchenPage() {
                               {item.quantity}x
                             </span>
                             <div className="min-w-0 flex-1">
-                              <span className="font-semibold text-foreground block">
-                                {item.menu_item?.name || 'Item'}
+                              <span className="font-semibold text-foreground flex items-center gap-1.5 flex-wrap">
+                                <span className={item.ready_at ? 'line-through opacity-60' : ''}>
+                                  {item.menu_item?.name || 'Item'}
+                                </span>
+                                {stationView === 'all' && (
+                                  <Badge
+                                    variant="outline"
+                                    className={`text-[9px] px-1.5 py-0 ${
+                                      item.station === 'barista'
+                                        ? 'border-amber-600/50 text-amber-400'
+                                        : 'border-border text-muted-foreground'
+                                    }`}
+                                  >
+                                    {STATION_LABEL[item.station || 'kitchen']}
+                                  </Badge>
+                                )}
+                                {item.ready_at && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />}
                               </span>
                               {combos[item.menu_item_id] && (
                                 <p className="text-xs font-semibold text-fuchsia-300 mt-0.5 whitespace-normal break-words">
@@ -347,7 +433,22 @@ export default function KitchenPage() {
                     </Button>
                   )}
 
-                  {order.status === 'preparing' && (
+                  {order.status === 'preparing' && stationView !== 'all' && (
+                    <Button
+                      onClick={() => handleStationReady(order.id, stationView)}
+                      disabled={isProcessing}
+                      className="w-full h-11 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold gap-2 shadow"
+                    >
+                      {isProcessing ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4" />
+                      )}
+                      <span>{STATION_LABEL[stationView]} items ready</span>
+                    </Button>
+                  )}
+
+                  {order.status === 'preparing' && stationView === 'all' && (
                     <Button
                       onClick={() => handleUpdateStatus(order.id, 'ready')}
                       disabled={isProcessing}

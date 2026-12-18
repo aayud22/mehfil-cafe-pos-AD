@@ -71,3 +71,22 @@ export async function toggleMenuItemAvailabilityAction(id: string, isAvailable: 
   revalidatePath("/manager/menu")
   return { success: true }
 }
+
+export async function setCategoryStationAction(categoryId: string, station: "kitchen" | "barista") {
+  if (station !== "kitchen" && station !== "barista") {
+    return { error: "Unknown station" }
+  }
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from("menu_categories")
+    .update({ station })
+    .eq("id", categoryId)
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  revalidatePath("/manager/menu")
+  revalidatePath("/kitchen")
+  return { success: true }
+}
