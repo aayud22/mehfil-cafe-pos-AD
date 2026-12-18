@@ -40,6 +40,20 @@ export const restockSchema = z.object({
   quantity: z.coerce.number().positive('Restock quantity must be greater than 0'),
   cost_per_unit: z.coerce.number().min(0).optional().nullable(),
   notes: z.string().max(200).optional().nullable(),
+  expiry_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a valid date')
+    .optional()
+    .nullable()
+    .or(z.literal('')),
 });
 
 export type RestockInput = z.infer<typeof restockSchema>;
+
+export const wasteSchema = z.object({
+  item_id: z.string().uuid('Invalid item ID'),
+  quantity: z.coerce.number().positive('Waste quantity must be greater than 0'),
+  reason: z.string().trim().min(1, 'Please write a reason').max(200),
+});
+
+export type WasteInput = z.infer<typeof wasteSchema>;

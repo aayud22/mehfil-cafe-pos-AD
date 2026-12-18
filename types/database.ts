@@ -564,6 +564,19 @@ export interface GstReport {
     | null;
 }
 
+export interface ExpiringBatch {
+  batch_id: string;
+  item_id: string;
+  item_name: string;
+  unit: string;
+  expiry_date: string;
+  received_at: string;
+  received_qty: number;
+  remaining: number;
+  days_left: number;
+  value: number;
+}
+
 export interface CashShift {
   id: string;
   opened_by: string | null;
