@@ -19,6 +19,12 @@ import { formatMoney, formatTime } from '@/lib/format';
 import { splitAmountEquallyInPaise, formatPaiseToInput } from '@/lib/split-payment';
 import { CancelReasonDialog } from '@/components/orders/CancelReasonDialog';
 import { UpiQrCard } from '@/components/cashier/UpiQrCard';
+import {
+  CustomerLoyaltyPanel,
+  EMPTY_LOYALTY,
+  LoyaltySelection,
+  pointsValue,
+} from '@/components/cashier/CustomerLoyaltyPanel';
 import { toast } from 'sonner';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -78,6 +84,7 @@ export default function CashierTableBillPage({
   const [discountValue, setDiscountValue] = useState<string>('');
   const [discountReasonSelect, setDiscountReasonSelect] = useState<string>('');
   const [discountCustomReason, setDiscountCustomReason] = useState<string>('');
+  const [loyalty, setLoyalty] = useState<LoyaltySelection>(EMPTY_LOYALTY);
 
   // Live preview from RPC
   const [preview, setPreview] = useState<BillPreview | null>(null);
@@ -211,13 +218,20 @@ export default function CashierTableBillPage({
     const timer = setTimeout(async () => {
       setPreviewLoading(true);
       setPreviewError(null);
-      const numVal = discountType === 'none' ? 0 : Math.max(0, parseFloat(discountValue) || 0);
+      const redeemValue = loyalty.redeemPoints > 0 ? pointsValue(loyalty.redeemPoints, settings) : 0;
+      const effectiveType = redeemValue > 0 ? 'flat' : discountType;
+      const numVal =
+        redeemValue > 0
+          ? redeemValue
+          : discountType === 'none'
+            ? 0
+            : Math.max(0, parseFloat(discountValue) || 0);
 
       const { data, error } = await supabase.rpc('get_bill_preview', {
         p_table_id: resolvedParams.tableId,
         p_order_id: null,
         p_item_ids: splitMode ? selectedItemIds : null,
-        p_discount_type: discountType,
+        p_discount_type: effectiveType,
         p_discount_value: numVal,
       });
 
@@ -250,6 +264,8 @@ export default function CashierTableBillPage({
     orders,
     discountType,
     discountValue,
+    loyalty.redeemPoints,
+    settings,
     resolvedParams.tableId,
     supabase,
     userEditedPayments,
@@ -401,6 +417,8 @@ export default function CashierTableBillPage({
         discount_type: discountType,
         discount_value: discountType === 'none' ? 0 : parseFloat(discountValue) || 0,
         discount_reason: discountType === 'none' ? null : finalDiscountReason,
+        customer_id: loyalty.customer?.id ?? null,
+        redeem_points: loyalty.redeemPoints,
       });
 
       if (!res.ok) {
@@ -450,7 +468,9 @@ export default function CashierTableBillPage({
     (splitMode ? selectedItemIds.length === 0 : hasUnfinishedKitchenOrders) ||
     remainingPaise !== 0 ||
     hasUnconfirmedUpi ||
-    (discountType !== 'none' && !finalDiscountReason);
+    (discountType !== 'none' && !finalDiscountReason) ||
+    (loyalty.redeemPoints > 0 &&
+      loyalty.redeemPoints < Number(settings?.loyalty_min_redeem_points ?? 50));
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-8">
@@ -662,6 +682,19 @@ export default function CashierTableBillPage({
         </CardContent>
       </Card>
 
+      <CustomerLoyaltyPanel
+        settings={settings}
+        subtotal={preview?.subtotal ?? 0}
+        netAmount={(preview?.subtotal ?? 0) - (preview?.discount_amount ?? 0)}
+        manualDiscountActive={discountType !== 'none'}
+        value={loyalty}
+        onChange={(next) => {
+          setLoyalty(next);
+          setUserEditedPayments(false);
+        }}
+        disabled={isProcessing}
+      />
+
       {/* Discount + Live RPC Summary + Payment Lines */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {/* Left: Discount & Summary */}
@@ -687,6 +720,7 @@ export default function CashierTableBillPage({
                     type="button"
                     size="sm"
                     variant={discountType === type ? 'default' : 'outline'}
+                    disabled={loyalty.redeemPoints > 0}
                     onClick={() => {
                       setDiscountType(type);
                       if (type === 'none') {

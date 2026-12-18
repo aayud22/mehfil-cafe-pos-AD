@@ -22,7 +22,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Settings, Save, Loader2, Percent, Store, ShieldCheck, QrCode } from 'lucide-react';
+import { Settings, Save, Loader2, Percent, Store, ShieldCheck, QrCode, Gift } from 'lucide-react';
 
 interface SettingsFormProps {
   initialSettings: AppSettings;
@@ -43,6 +43,11 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
       manager_max_discount_percent: Number(initialSettings.manager_max_discount_percent ?? 25),
       upi_id: initialSettings.upi_id || '',
       upi_payee_name: initialSettings.upi_payee_name || '',
+      loyalty_enabled: initialSettings.loyalty_enabled ?? true,
+      loyalty_points_per_100: Number(initialSettings.loyalty_points_per_100 ?? 5),
+      loyalty_point_value: Number(initialSettings.loyalty_point_value ?? 1),
+      loyalty_min_redeem_points: Number(initialSettings.loyalty_min_redeem_points ?? 50),
+      loyalty_max_redeem_percent: Number(initialSettings.loyalty_max_redeem_percent ?? 50),
     },
   });
 
@@ -309,6 +314,94 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
                   </FormItem>
                 )}
               />
+            </CardContent>
+          </Card>
+
+          {/* Loyalty Program */}
+          <Card className="border-border bg-card/60">
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Gift className="h-4 w-4 text-pink-400" />
+                <span>Customer Loyalty Points</span>
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Customers earn points on every bill and can use them as a discount later.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <FormField
+                control={form.control}
+                name="loyalty_enabled"
+                render={({ field }) => (
+                  <FormItem className="flex items-center justify-between rounded-xl border border-border p-4">
+                    <div>
+                      <FormLabel className="text-sm font-semibold">Enable Loyalty Points</FormLabel>
+                      <FormDescription className="text-xs">Earn and redeem points at billing</FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="loyalty_points_per_100"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Points earned per ₹100</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.5" min={0} className="h-11 text-sm font-bold" {...field} />
+                    </FormControl>
+                    <FormDescription className="text-[11px]">After discount, before GST. 5 means 5 points on a ₹100 bill.</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="loyalty_point_value"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Value of 1 point (₹)</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.25" min={0} className="h-11 text-sm font-bold" {...field} />
+                    </FormControl>
+                    <FormDescription className="text-[11px]">1 means 100 points = ₹100 off.</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="loyalty_min_redeem_points"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Minimum points to redeem</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="1" min={0} className="h-11 text-sm font-bold" {...field} />
+                    </FormControl>
+                    
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="loyalty_max_redeem_percent"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Max % of a bill paid by points</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="1" min={0} className="h-11 text-sm font-bold" {...field} />
+                    </FormControl>
+                    
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              </div>
             </CardContent>
           </Card>
 

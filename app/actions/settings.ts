@@ -41,6 +41,11 @@ export async function updateAppSettingsAction(input: AppSettingsInput) {
       manager_max_discount_percent: parsed.data.manager_max_discount_percent,
       upi_id: parsed.data.upi_id ? parsed.data.upi_id.trim() : null,
       upi_payee_name: parsed.data.upi_payee_name ? parsed.data.upi_payee_name.trim() : null,
+      loyalty_enabled: parsed.data.loyalty_enabled,
+      loyalty_points_per_100: parsed.data.loyalty_points_per_100,
+      loyalty_point_value: parsed.data.loyalty_point_value,
+      loyalty_min_redeem_points: parsed.data.loyalty_min_redeem_points,
+      loyalty_max_redeem_percent: parsed.data.loyalty_max_redeem_percent,
     })
     .eq('id', 1);
 
