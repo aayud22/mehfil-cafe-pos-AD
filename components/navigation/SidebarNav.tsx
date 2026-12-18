@@ -29,6 +29,7 @@ import {
   Sparkles,
   Award,
   Clock4,
+  Vault,
 } from 'lucide-react';
 
 interface SidebarNavProps {
@@ -221,6 +222,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <Award
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-yellow-400 scale-105' : 'text-yellow-400/70'
+            }`}
+          />
+        );
+      case 'drawer':
+        return (
+          <Vault
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-emerald-400 scale-105' : 'text-emerald-400/70'
             }`}
           />
         );
