@@ -12,7 +12,8 @@ export async function createOrderAction(input: OrderInput) {
 
   const supabase = await createClient()
 
-  const { data: orderId, error } = await supabase.rpc("create_order", {
+  const { data: orderId, error } = await supabase.rpc(parsed.data.client_ref ? "create_order_once" : "create_order", {
+    ...(parsed.data.client_ref ? { p_client_ref: parsed.data.client_ref } : {}),
     p_table_id: parsed.data.order_type === "dine_in" ? parsed.data.table_id ?? null : null,
     p_note: parsed.data.note || null,
     p_items: parsed.data.items.map((item) => ({

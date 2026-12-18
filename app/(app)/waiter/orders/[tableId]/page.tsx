@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { MenuItem, MenuCategory, CafeTable, Order, UserRole, OrderStatus, ModifierGroup, ModifierOption } from '@/types/database';
 import { orderSchema, OrderInput } from '@/schemas/order';
+import { cacheGet, cacheSet, enqueueOrder, isNetworkError, newClientRef } from '@/lib/offline-queue';
 import { createOrderAction, updateOrderStatusAction } from '@/app/actions/orders';
 import { transferTableAction, requestBillAction } from '@/app/actions/tables';
 import { cancelOrder, voidOrderItem } from '@/app/actions/cancel';
@@ -130,10 +131,17 @@ export default function WaiterOrderPage({
       .select('*')
       .eq('id', resolvedParams.tableId)
       .single();
-    if (tableData) setTable(tableData as CafeTable);
+    if (tableData) {
+      setTable(tableData as CafeTable);
+      cacheSet(`table:${resolvedParams.tableId}`, tableData);
+    } else {
+      // Offline: use the copy saved the last time this table was opened
+      const cachedTable = cacheGet<CafeTable>(`table:${resolvedParams.tableId}`);
+      if (cachedTable) setTable(cachedTable);
+    }
 
     // 2. Fetch existing active orders for this table (excluding cancelled)
-    const { data: activeOrders } = await supabase
+    const { data: activeOrders, error: ordersError } = await supabase
       .from('orders')
       .select(`
         *,
@@ -143,7 +151,9 @@ export default function WaiterOrderPage({
       .in('status', ['new', 'preparing', 'ready', 'served'])
       .order('created_at', { ascending: true });
 
-    if (activeOrders && activeOrders.length > 0) {
+    if (ordersError) {
+      // Offline: keep whatever is already on screen
+    } else if (activeOrders && activeOrders.length > 0) {
       setExistingOrders(activeOrders as Order[]);
       setIsAddingMore(false);
     } else {
@@ -156,13 +166,23 @@ export default function WaiterOrderPage({
       .from('menu_categories')
       .select('*')
       .order('sort_order', { ascending: true });
-    if (catData) setCategories(catData as MenuCategory[]);
+    if (catData) {
+      setCategories(catData as MenuCategory[]);
+      cacheSet('waiter-menu-categories', catData);
+    } else {
+      setCategories(cacheGet<MenuCategory[]>('waiter-menu-categories') || []);
+    }
 
     const { data: itemsData } = await supabase
       .from('menu_items')
       .select('*, modifier_groups:menu_item_modifier_groups(sort_order, group:modifier_groups(*, options:modifier_options(*)))')
       .eq('is_available', true);
-    if (itemsData) setMenuItems(itemsData as MenuItem[]);
+    if (itemsData) {
+      setMenuItems(itemsData as MenuItem[]);
+      cacheSet('waiter-menu-items', itemsData);
+    } else {
+      setMenuItems(cacheGet<MenuItem[]>('waiter-menu-items') || []);
+    }
 
     setLoading(false);
   };
@@ -304,6 +324,7 @@ export default function WaiterOrderPage({
     setIsSubmitting(true);
     try {
       const rawPayload = {
+        client_ref: newClientRef(),
         table_id: table.id,
         note: orderNote.trim() || undefined,
         items: cartList.map((item) => ({
@@ -324,7 +345,31 @@ export default function WaiterOrderPage({
         return;
       }
 
-      const res = await createOrderAction(rawPayload as OrderInput);
+      const saveOffline = () => {
+        enqueueOrder(validation.data as OrderInput & { client_ref: string }, `Table ${table.label}`);
+        toast.warning('No internet. Order saved on this device', {
+          description: 'It will be sent to the kitchen automatically when WiFi is back.',
+        });
+        setCart({});
+        setOrderNote('');
+        setDrawerOpen(false);
+      };
+
+      if (!navigator.onLine) {
+        saveOffline();
+        return;
+      }
+
+      let res: Awaited<ReturnType<typeof createOrderAction>>;
+      try {
+        res = await createOrderAction(validation.data as OrderInput);
+      } catch (err) {
+        if (isNetworkError(err)) {
+          saveOffline();
+          return;
+        }
+        throw err;
+      }
       if (res?.error) {
         toast.error('Failed to dispatch order', { description: res.error });
       } else {
