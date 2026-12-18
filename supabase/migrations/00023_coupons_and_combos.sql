@@ -8,6 +8,20 @@
 --    and stock is deducted using the recipes of the items inside.
 -- ==============================================================================
 
+-- True when the signed-in user is active and has one of the roles
+create or replace function public.has_active_role(p_roles text[])
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and is_active and role = any(p_roles)
+  )
+$$;
+
 -- 1. Coupons ---------------------------------------------------------------------
 create table if not exists public.coupons (
   id uuid primary key default gen_random_uuid(),
@@ -129,7 +143,7 @@ as $$
 declare
   v_line jsonb;
 begin
-  if public.current_user_role() not in ('owner', 'manager') then raise exception 'Not allowed'; end if;
+  if not public.has_active_role(array['owner', 'manager']) then raise exception 'Not allowed'; end if;
   if not exists (select 1 from menu_items where id = p_combo_id) then raise exception 'Menu item not found'; end if;
 
   delete from menu_item_combo_items where combo_id = p_combo_id;
