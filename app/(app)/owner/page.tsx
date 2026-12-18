@@ -26,6 +26,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { LowStockCard } from '@/components/inventory/LowStockCard';
 import {
   ResponsiveContainer,
   BarChart,
@@ -216,6 +217,8 @@ export default function OwnerDashboardPage() {
           <span>Refresh Metrics</span>
         </Button>
       </div>
+
+      <LowStockCard />
 
       {/* KPI Stat Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
