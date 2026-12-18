@@ -74,6 +74,9 @@ export interface Order {
   cancelled_at?: string | null;
   cancelled_by?: string | null;
   cancel_reason?: string | null;
+  preparing_at?: string | null;
+  ready_at?: string | null;
+  served_at?: string | null;
   created_at: string;
   updated_at: string;
   table?: CafeTable;
@@ -337,4 +340,27 @@ export interface MonthlyBusinessReport {
   net_profit: number;
   vendor_dues_pending: number;
   daily_breakdown: MonthlyDailyBreakdown[];
+}
+
+export interface KitchenPerformanceReport {
+  month: string;
+  target_minutes: number;
+  orders_timed: number;
+  avg_wait_min: number | null;
+  avg_cook_min: number | null;
+  avg_total_min: number | null;
+  avg_serve_min: number | null;
+  p90_total_min: number | null;
+  within_target_pct: number | null;
+  by_day: Array<{ day: string; orders: number; avg_total_min: number }>;
+  by_hour: Array<{ hour: number; orders: number; avg_total_min: number }>;
+  slowest: Array<{
+    id: string;
+    order_type: OrderType | null;
+    token_number: number | null;
+    table_label: string | null;
+    created_at: string;
+    total_min: number;
+    items: string;
+  }>;
 }
