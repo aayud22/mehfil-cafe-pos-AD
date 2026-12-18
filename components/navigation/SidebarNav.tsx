@@ -29,6 +29,7 @@ import {
   Sparkles,
   Award,
   Clock4,
+  Snail,
   Vault,
 } from 'lucide-react';
 
@@ -206,6 +207,14 @@ export function SidebarNav({ items, onItemClick }: SidebarNavProps) {
           <Clock4
             className={`h-5 w-5 shrink-0 transition-colors ${
               isActive ? 'text-violet-400 scale-105' : 'text-violet-400/70'
+            }`}
+          />
+        );
+      case 'slowmoving':
+        return (
+          <Snail
+            className={`h-5 w-5 shrink-0 transition-colors ${
+              isActive ? 'text-sky-400 scale-105' : 'text-sky-400/70'
             }`}
           />
         );
