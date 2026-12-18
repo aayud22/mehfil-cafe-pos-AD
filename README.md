@@ -148,5 +148,5 @@ mehfil-cafe/
 ## 👤 Author
 
 **Ayushi Diyora**  
-- Portfolio: [ayushidiyora.dev](https://ayushidiyora.dev)
+- Portfolio: [ayushidiyora.dev](https://ayushi-dev.vercel.app/)
 - GitHub: [@ayushidiyora](https://github.com/ayushidiyora)
