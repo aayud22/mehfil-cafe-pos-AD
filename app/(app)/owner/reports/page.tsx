@@ -9,6 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { ExportCsvButton } from '@/components/export/ExportCsvButton';
+import { downloadCsv } from '@/lib/csv';
 import { KitchenPerformanceCard } from '@/components/reports/KitchenPerformanceCard';
 import {
   FileBarChart,
@@ -104,6 +106,20 @@ export default function MonthlyReportPage() {
               className="h-11 w-44 text-xs bg-card"
             />
           </div>
+
+          <ExportCsvButton
+            className="h-11"
+            disabled={!report}
+            onExport={() => {
+              if (!report) return;
+              downloadCsv(`monthly_report_${selectedMonth}`, report.daily_breakdown, [
+                { header: 'Date', value: (d) => d.date },
+                { header: 'Sales', value: (d) => Number(d.sales) },
+                { header: 'Expenses', value: (d) => Number(d.expenses) },
+                { header: 'Net', value: (d) => Number(d.sales) - Number(d.expenses) },
+              ]);
+            }}
+          />
 
           <Button
             variant="outline"

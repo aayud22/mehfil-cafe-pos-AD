@@ -9,6 +9,10 @@ import { useBillsQuery } from '@/hooks/queries/useBillsQuery';
 import { useCancelledOrdersQuery } from '@/hooks/queries/useCancelledOrdersQuery';
 import { formatMoney, formatDateTime, todayInIndia } from '@/lib/format';
 import { HistoryFiltersCard } from './HistoryFiltersCard';
+import { ExportCsvButton } from '@/components/export/ExportCsvButton';
+import { downloadCsv } from '@/lib/csv';
+import { BillRow } from '@/types/database';
+import { toast } from 'sonner';
 
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -180,6 +184,48 @@ export function HistoryView({ initialRole, initialFilters }: HistoryViewProps) {
             </p>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {filters.tab === 'bills' && (
+            <ExportCsvButton
+              className="h-9"
+              onExport={async () => {
+                const supabase = createClient();
+                // get_bills returns at most 100 rows per call, so page through
+                const rows: BillRow[] = [];
+                for (let offset = 0; offset < 10000; offset += 100) {
+                  const { data, error } = await supabase.rpc('get_bills', {
+                    p_from: filters.from || null,
+                    p_to: filters.to || null,
+                    p_mode: filters.mode || null,
+                    p_limit: 100,
+                    p_offset: offset,
+                    p_order_type: filters.order_type || null,
+                  });
+                  if (error) throw error;
+                  const page = (data || []) as BillRow[];
+                  rows.push(...page);
+                  if (page.length < 100) break;
+                }
+                if (rows.length === 0) {
+                  toast.info('No bills to export for these filters');
+                  return;
+                }
+                downloadCsv(`bills_${filters.from || 'all'}_to_${filters.to || 'all'}`, rows, [
+                  { header: 'Bill No', value: (r) => r.receipt_id.slice(0, 8).toUpperCase() },
+                  { header: 'Date & Time', value: (r) => formatDateTime(r.paid_at) },
+                  { header: 'Type', value: (r) => r.order_type || 'dine_in' },
+                  { header: 'Table', value: (r) => r.table_label },
+                  { header: 'Payment Mode', value: (r) => r.mode },
+                  { header: 'Discount', value: (r) => Number(r.discount_amount || 0) },
+                  { header: 'Total', value: (r) => Number(r.total) },
+                  { header: 'Orders', value: (r) => r.orders_count },
+                  { header: 'Cashier', value: (r) => r.cashier_name },
+                  { header: 'Bill ID', value: (r) => r.receipt_id },
+                ]);
+              }}
+            />
+          )}
+
           {/* Tab Selector (Owner & Manager only) */}
           {!isCashier && (
             <div className="flex items-center gap-1.5 bg-card p-1 rounded-xl border border-border self-start sm:self-auto">
@@ -203,6 +249,7 @@ export function HistoryView({ initialRole, initialFilters }: HistoryViewProps) {
               </Button>
             </div>
           )}
+          </div>
         </div>
       </div>
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { ExportCsvButton } from '@/components/export/ExportCsvButton';
+import { downloadCsv } from '@/lib/csv';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -173,13 +175,26 @@ export default function ManagerExpensesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-border pb-4">
-        <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
-          Daily Expenses Log
-        </h1>
-        <p className="text-xs md:text-sm text-muted-foreground">
-          Record dairy, beans, utilities, vegetables, and operational supplies
-        </p>
+      <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+            Daily Expenses Log
+          </h1>
+          <p className="text-xs md:text-sm text-muted-foreground">
+            Record dairy, beans, utilities, vegetables, and operational supplies
+          </p>
+        </div>
+        <ExportCsvButton
+          disabled={expenses.length === 0}
+          onExport={() =>
+            downloadCsv('expenses', expenses, [
+              { header: 'Date', value: (e) => e.expense_date },
+              { header: 'Category', value: (e) => e.category },
+              { header: 'Amount', value: (e) => Number(e.amount) },
+              { header: 'Note', value: (e) => e.note },
+            ])
+          }
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
