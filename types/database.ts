@@ -173,6 +173,8 @@ export interface AppSettings {
   loyalty_point_value?: number;
   loyalty_min_redeem_points?: number;
   loyalty_max_redeem_percent?: number;
+  cashback_percent?: number;
+  cashback_min_bill?: number;
 }
 
 export interface Customer {
@@ -183,6 +185,7 @@ export interface Customer {
   points: number;
   visits: number;
   total_spent: number;
+  cashback_balance?: number;
   last_visit_at: string | null;
   created_at: string;
   updated_at: string;
@@ -458,6 +461,16 @@ export interface Coupon {
   valid_to: string | null;
   usage_limit: number | null;
   used_count: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface StampCard {
+  id: string;
+  name: string;
+  category_ids: string[];
+  stamps_needed: number;
+  max_reward_value: number | null;
   is_active: boolean;
   created_at: string;
 }

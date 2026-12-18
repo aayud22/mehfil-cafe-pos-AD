@@ -20,6 +20,7 @@ import { splitAmountEquallyInPaise, formatPaiseToInput } from '@/lib/split-payme
 import { CancelReasonDialog } from '@/components/orders/CancelReasonDialog';
 import { UpiQrCard } from '@/components/cashier/UpiQrCard';
 import { CouponInput, AppliedCoupon } from '@/components/cashier/CouponInput';
+import { CustomerRewardsPanel, RewardSelection, EMPTY_REWARD } from '@/components/cashier/CustomerRewardsPanel';
 import {
   CustomerLoyaltyPanel,
   EMPTY_LOYALTY,
@@ -83,6 +84,7 @@ export default function CashierTableBillPage({
   // Discount state
   const [discountType, setDiscountType] = useState<'none' | 'percent' | 'flat'>('none');
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [reward, setReward] = useState<RewardSelection>(EMPTY_REWARD);
   const [discountValue, setDiscountValue] = useState<string>('');
   const [discountReasonSelect, setDiscountReasonSelect] = useState<string>('');
   const [discountCustomReason, setDiscountCustomReason] = useState<string>('');
@@ -191,6 +193,12 @@ export default function CashierTableBillPage({
     return ids;
   }, [orders]);
 
+  // A free item or cashback depends on what is billed, so pick it again after changes
+  const selectedKey = selectedItemIds.join(',');
+  useEffect(() => {
+    setReward(EMPTY_REWARD);
+  }, [splitMode, selectedKey]);
+
   // Prune selectedItemIds whenever orders reload (e.g. partial bill or void)
   useEffect(() => {
     setSelectedItemIds((prev) => prev.filter((id) => selectableItemIds.includes(id)));
@@ -221,10 +229,12 @@ export default function CashierTableBillPage({
       setPreviewLoading(true);
       setPreviewError(null);
       const redeemValue = loyalty.redeemPoints > 0 ? pointsValue(loyalty.redeemPoints, settings) : 0;
-      const effectiveType = coupon || redeemValue > 0 ? 'flat' : discountType;
+      const effectiveType = coupon || reward.discount > 0 || redeemValue > 0 ? 'flat' : discountType;
       const numVal =
         coupon
           ? coupon.discount
+          : reward.discount > 0
+          ? reward.discount
           : redeemValue > 0
           ? redeemValue
           : discountType === 'none'
@@ -270,6 +280,7 @@ export default function CashierTableBillPage({
     discountValue,
     loyalty.redeemPoints,
     coupon,
+    reward,
     settings,
     resolvedParams.tableId,
     supabase,
@@ -425,6 +436,8 @@ export default function CashierTableBillPage({
         customer_id: loyalty.customer?.id ?? null,
         redeem_points: loyalty.redeemPoints,
         coupon_code: coupon?.code ?? null,
+        use_cashback: reward.useCashback,
+        stamp_card_id: reward.stampCardId,
       });
 
       if (!res.ok) {
@@ -692,10 +705,25 @@ export default function CashierTableBillPage({
         settings={settings}
         subtotal={preview?.subtotal ?? 0}
         netAmount={(preview?.subtotal ?? 0) - (preview?.discount_amount ?? 0)}
-        manualDiscountActive={discountType !== 'none' || Boolean(coupon)}
+        manualDiscountActive={discountType !== 'none' || Boolean(coupon) || reward.discount > 0}
         value={loyalty}
         onChange={(next) => {
           setLoyalty(next);
+          setUserEditedPayments(false);
+        }}
+        disabled={isProcessing}
+      />
+
+      <CustomerRewardsPanel
+        customer={loyalty.customer}
+        subtotal={preview?.subtotal ?? 0}
+        tableId={resolvedParams.tableId}
+        orderId={null}
+        itemIds={splitMode ? selectedItemIds : null}
+        otherDiscountActive={discountType !== 'none' || Boolean(coupon) || loyalty.redeemPoints > 0}
+        value={reward}
+        onChange={(next) => {
+          setReward(next);
           setUserEditedPayments(false);
         }}
         disabled={isProcessing}
@@ -721,7 +749,7 @@ export default function CashierTableBillPage({
                 setCoupon(next);
                 setUserEditedPayments(false);
               }}
-              disabled={isProcessing || discountType !== 'none' || loyalty.redeemPoints > 0}
+              disabled={isProcessing || discountType !== 'none' || loyalty.redeemPoints > 0 || reward.discount > 0}
               disabledReason="Remove other discount to use a coupon"
             />
 
@@ -737,7 +765,7 @@ export default function CashierTableBillPage({
                     type="button"
                     size="sm"
                     variant={discountType === type ? 'default' : 'outline'}
-                    disabled={loyalty.redeemPoints > 0 || Boolean(coupon)}
+                    disabled={loyalty.redeemPoints > 0 || Boolean(coupon) || reward.discount > 0}
                     onClick={() => {
                       setDiscountType(type);
                       if (type === 'none') {
