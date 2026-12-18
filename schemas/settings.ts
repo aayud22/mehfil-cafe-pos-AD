@@ -54,6 +54,11 @@ export const appSettingsSchema = z.object({
     .optional()
     .nullable()
     .or(z.literal('')),
+  loyalty_enabled: z.boolean().default(true),
+  loyalty_points_per_100: z.coerce.number().min(0, 'Must be between 0 and 100').max(100, 'Must be between 0 and 100'),
+  loyalty_point_value: z.coerce.number().min(0, 'Must be between 0 and 100').max(100, 'Must be between 0 and 100'),
+  loyalty_min_redeem_points: z.coerce.number().int('Whole number only').min(0, 'Cannot be negative'),
+  loyalty_max_redeem_percent: z.coerce.number().min(0, 'Must be between 0 and 100').max(100, 'Must be between 0 and 100'),
 });
 
 export type AppSettingsInput = z.infer<typeof appSettingsSchema>;
