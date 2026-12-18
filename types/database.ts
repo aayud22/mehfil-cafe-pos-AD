@@ -564,6 +564,48 @@ export interface GstReport {
     | null;
 }
 
+export interface CashShift {
+  id: string;
+  opened_by: string | null;
+  opened_at: string;
+  opening_cash: number;
+  opening_note: string | null;
+  closed_by: string | null;
+  closed_at: string | null;
+  cash_sales: number | null;
+  cash_refunds: number | null;
+  cash_in: number | null;
+  cash_out: number | null;
+  expected_cash: number | null;
+  counted_cash: number | null;
+  difference: number | null;
+  closing_note: string | null;
+  status: 'open' | 'closed';
+}
+
+export interface CashMovement {
+  id: string;
+  shift_id: string;
+  kind: 'in' | 'out';
+  amount: number;
+  reason: string;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface CurrentCashShift {
+  id: string;
+  opened_at: string;
+  opened_by_name: string | null;
+  opening_note: string | null;
+  opening_cash: number;
+  cash_sales: number;
+  cash_refunds: number;
+  cash_in: number;
+  cash_out: number;
+  expected_cash: number;
+}
+
 export interface StampCard {
   id: string;
   name: string;
