@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { MenuItem, MenuCategory, CafeTable, Order, UserRole, OrderStatus, ModifierGroup, ModifierOption } from '@/types/database';
 import { orderSchema, OrderInput } from '@/schemas/order';
 import { cacheGet, cacheSet, enqueueOrder, isNetworkError, newClientRef } from '@/lib/offline-queue';
-import { createOrderAction, updateOrderStatusAction } from '@/app/actions/orders';
+import { createOrderAction, updateOrderStatusAction, setOrderHoldAction } from '@/app/actions/orders';
 import { transferTableAction, requestBillAction } from '@/app/actions/tables';
 import { cancelOrder, voidOrderItem } from '@/app/actions/cancel';
 import { formatMoney, formatTime } from '@/lib/format';
@@ -56,6 +56,8 @@ import {
   ArrowRightLeft,
   Receipt,
   Printer,
+  PauseCircle,
+  PlayCircle,
 } from 'lucide-react';
 
 interface CartItem {
@@ -318,13 +320,14 @@ export default function WaiterOrderPage({
       ? menuItems
       : menuItems.filter((i) => i.category_id === selectedCategory);
 
-  const handleSubmitOrder = async () => {
+  const handleSubmitOrder = async (hold = false) => {
     if (!table || cartList.length === 0) return;
 
     setIsSubmitting(true);
     try {
       const rawPayload = {
         client_ref: newClientRef(),
+        hold: hold || undefined,
         table_id: table.id,
         note: orderNote.trim() || undefined,
         items: cartList.map((item) => ({
@@ -374,7 +377,9 @@ export default function WaiterOrderPage({
         toast.error('Failed to dispatch order', { description: res.error });
       } else {
         toast.success(
-          existingOrders.length > 0
+          hold
+            ? `Round ${existingOrders.length + 1} saved on hold`
+            : existingOrders.length > 0
             ? `Round ${existingOrders.length + 1} sent to Kitchen!`
             : 'Order dispatched to Kitchen!'
         );
@@ -388,6 +393,18 @@ export default function WaiterOrderPage({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleToggleHold = async (orderId: string, hold: boolean) => {
+    const res = await setOrderHoldAction(orderId, hold);
+    if (res?.error) {
+      toast.error(hold ? 'Could not hold this round' : 'Could not send to kitchen', {
+        description: res.error,
+      });
+      return;
+    }
+    toast.success(hold ? 'Round put on hold' : 'Round sent to Kitchen!');
+    await loadData();
   };
 
   const handleMarkServed = async (orderId: string) => {
@@ -577,7 +594,18 @@ export default function WaiterOrderPage({
       </div>
 
       <Button
-        onClick={handleSubmitOrder}
+        type="button"
+        variant="outline"
+        onClick={() => handleSubmitOrder(true)}
+        disabled={isSubmitting || cartList.length === 0}
+        className="w-full h-10 text-sm font-semibold gap-2"
+      >
+        <PauseCircle className="h-4 w-4" />
+        <span>Save on Hold (don&apos;t send to kitchen yet)</span>
+      </Button>
+
+      <Button
+        onClick={() => handleSubmitOrder()}
         disabled={isSubmitting || cartList.length === 0}
         className="w-full h-11 text-base font-semibold shadow-lg gap-2"
       >
@@ -752,8 +780,36 @@ export default function WaiterOrderPage({
                           {formatTime(order.created_at)}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        {getOrderStatusBadge(order.status)}
+                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                        {order.held_at ? (
+                          <Badge className="text-xs bg-orange-500/20 text-orange-300 border border-orange-500/40">
+                            On Hold
+                          </Badge>
+                        ) : (
+                          getOrderStatusBadge(order.status)
+                        )}
+                        {order.held_at && (
+                          <Button
+                            size="sm"
+                            onClick={() => handleToggleHold(order.id, false)}
+                            className="h-7 px-2.5 text-xs gap-1 font-semibold"
+                          >
+                            <PlayCircle className="h-3.5 w-3.5" />
+                            <span>Send to Kitchen</span>
+                          </Button>
+                        )}
+                        {!order.held_at && order.status === 'new' && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleToggleHold(order.id, true)}
+                            className="h-7 px-2 text-xs gap-1 text-muted-foreground"
+                            title="Hold this round. The kitchen will not see it until you send it."
+                          >
+                            <PauseCircle className="h-3.5 w-3.5" />
+                            <span>Hold</span>
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="sm"

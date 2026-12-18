@@ -210,7 +210,7 @@ export default function CashierPage() {
                           <span>
                             {activeItems.length} items
                           </span>
-                          <span className="capitalize">({ord.status})</span>
+                          <span className={`capitalize ${ord.held_at ? 'text-orange-400 font-semibold' : ''}`}>({ord.held_at ? 'on hold' : ord.status})</span>
                         </div>
                         <span className="font-semibold text-foreground">
                           {formatMoney(roundSum)}
