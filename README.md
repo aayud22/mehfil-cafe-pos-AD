@@ -16,7 +16,7 @@
 
 ## 🚀 Live Demo & Demo Accounts
 
-🔗 **Live Deployment:** [mehfil-cafe-pos.vercel.app](https://mehfil-cafe-pos.vercel.app) *(or your deployed Vercel URL)*
+🔗 **Live Deployment:** [mehfil-cafe-pos-ad.vercel.app](https://mehfil-cafe-pos-ad.vercel.app/) *(or your deployed Vercel URL)*
 
 To test the system from different role perspectives, use any of the pre-configured demo credentials below:
 
