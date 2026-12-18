@@ -8,8 +8,10 @@ import { InventoryItem, Vendor } from '@/types/database';
 import {
   inventoryItemSchema,
   restockSchema,
+  wasteSchema,
   InventoryItemInput,
   RestockInput,
+  WasteInput,
   INVENTORY_CATEGORIES,
   INVENTORY_UNITS,
 } from '@/schemas/inventory';
@@ -18,11 +20,13 @@ import {
   updateInventoryItemAction,
   deleteInventoryItemAction,
   restockInventoryAction,
+  recordWasteAction,
 } from '@/app/actions/inventory';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, todayInIndia } from '@/lib/format';
 import { ExportCsvButton } from '@/components/export/ExportCsvButton';
 import { downloadCsv } from '@/lib/csv';
 import { StockMovementsCard } from '@/components/inventory/StockMovementsCard';
+import { ExpiringStockCard } from '@/components/inventory/ExpiringStockCard';
 import { toast } from 'sonner';
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -85,6 +89,7 @@ import {
   TrendingDown,
   Building2,
   ArrowUpRight,
+  Droplets,
 } from 'lucide-react';
 
 export default function StockInventoryPage() {
@@ -100,6 +105,7 @@ export default function StockInventoryPage() {
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [restockDialogOpen, setRestockDialogOpen] = useState(false);
   const [selectedRestockItem, setSelectedRestockItem] = useState<InventoryItem | null>(null);
+  const [wasteItem, setWasteItem] = useState<InventoryItem | null>(null);
 
   const supabase = createClient();
 
@@ -162,8 +168,30 @@ export default function StockInventoryPage() {
       quantity: 1,
       cost_per_unit: undefined,
       notes: '',
+      expiry_date: '',
     },
   });
+
+  const wasteForm = useForm<WasteInput>({
+    resolver: zodResolver(wasteSchema),
+    defaultValues: { item_id: '', quantity: 1, reason: '' },
+  });
+
+  const handleOpenWaste = (item: InventoryItem) => {
+    setWasteItem(item);
+    wasteForm.reset({ item_id: item.id, quantity: 1, reason: '' });
+  };
+
+  const onSubmitWaste = async (values: WasteInput) => {
+    const res = await recordWasteAction(values);
+    if (res?.error) {
+      toast.error('Could not record waste', { description: res.error });
+      return;
+    }
+    toast.success(`Recorded ${values.quantity} ${wasteItem?.unit} of ${wasteItem?.name} as waste`);
+    setWasteItem(null);
+    loadData();
+  };
 
   const handleOpenCreateItem = () => {
     setEditingItem(null);
@@ -200,6 +228,7 @@ export default function StockInventoryPage() {
       quantity: 5,
       cost_per_unit: Number(item.cost_per_unit) || undefined,
       notes: `Replenished stock`,
+      expiry_date: '',
     });
     setRestockDialogOpen(true);
   };
@@ -499,6 +528,16 @@ export default function StockInventoryPage() {
                           <span>Restock</span>
                         </Button>
                         <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleOpenWaste(item)}
+                          className="h-8 text-xs gap-1"
+                          title="Record waste"
+                        >
+                          <Droplets className="h-3 w-3 text-rose-400" />
+                          <span>Waste</span>
+                        </Button>
+                        <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleOpenEditItem(item)}
@@ -583,6 +622,14 @@ export default function StockInventoryPage() {
                     </Button>
                     <Button
                       variant="outline"
+                      onClick={() => handleOpenWaste(item)}
+                      className="h-10 px-3 text-xs gap-1"
+                    >
+                      <Droplets className="h-3.5 w-3.5 text-rose-400" />
+                      <span>Waste</span>
+                    </Button>
+                    <Button
+                      variant="outline"
                       onClick={() => handleOpenEditItem(item)}
                       className="h-10 px-3 text-xs"
                     >
@@ -595,6 +642,9 @@ export default function StockInventoryPage() {
           </div>
         </div>
       )}
+
+      {/* Batches that are expired or expiring soon */}
+      <ExpiringStockCard refreshKey={items} onChanged={loadData} />
 
       {/* Restocks + automatic recipe usage */}
       <StockMovementsCard refreshKey={items} />
@@ -808,6 +858,20 @@ export default function StockInventoryPage() {
 
               <FormField
                 control={restockForm.control}
+                name="expiry_date"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Expiry date (optional)</FormLabel>
+                    <FormControl>
+                      <Input type="date" min={todayInIndia()} className="h-10 text-xs" {...field} value={field.value ?? ''} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={restockForm.control}
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
@@ -823,6 +887,53 @@ export default function StockInventoryPage() {
               <Button type="submit" className="w-full h-11 font-bold gap-2">
                 <CheckCircle2 className="h-4 w-4" />
                 <span>Confirm Stock In</span>
+              </Button>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Record Waste Dialog */}
+      <Dialog open={wasteItem !== null} onOpenChange={(o) => !o && setWasteItem(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Record waste: {wasteItem?.name}</DialogTitle>
+            <DialogDescription>
+              Stock thrown away (spilt, spoiled, burnt). In stock now: {wasteItem ? Number(wasteItem.current_stock) : 0}{' '}
+              {wasteItem?.unit}.
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...wasteForm}>
+            <form onSubmit={wasteForm.handleSubmit(onSubmitWaste)} className="space-y-4">
+              <FormField
+                control={wasteForm.control}
+                name="quantity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Quantity wasted ({wasteItem?.unit})</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="any" className="h-11 text-base font-bold" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={wasteForm.control}
+                name="reason"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Reason</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g. Milk got spoiled" className="h-10 text-xs" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button type="submit" variant="destructive" className="w-full h-11 font-bold" disabled={wasteForm.formState.isSubmitting}>
+                {wasteForm.formState.isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                Record waste
               </Button>
             </form>
           </Form>
